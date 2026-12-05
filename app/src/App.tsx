@@ -1,14 +1,18 @@
 import { useState } from "react";
-import type { User } from "./types";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+import type { Screen } from "./types";
+import Shell from "./components/Shell";
 import Chat from "./pages/Chat";
+import Library from "./pages/Library";
+import Settings from "./pages/Settings";
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [page, setPage] = useState<"login" | "register">("login");
+  const [screen, setScreen] = useState<Screen>("chat");
 
-  if (user) return <Chat user={user} />;
-  if (page === "register") return <Register onRegister={setUser} onGoToLogin={() => setPage("login")} />;
-  return <Login onLogin={setUser} onGoToRegister={() => setPage("register")} />;
+  return (
+    <Shell screen={screen} onNavigate={setScreen}>
+      {screen === "chat" && <Chat />}
+      {screen === "library" && <Library />}
+      {screen === "settings" && <Settings />}
+    </Shell>
+  );
 }

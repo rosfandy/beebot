@@ -1,2 +1,47 @@
 [     107ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:21606
 [     225ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://localhost:5173/:0
+[ 1312094ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:21606
+[ 1312147ms] TypeError: Cannot read properties of undefined (reading 'name')
+    at Chat (http://localhost:5173/src/pages/Chat.tsx:41:21)
+    at renderWithHooks (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:11594:26)
+    at mountIndeterminateComponent (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:14972:21)
+    at beginWork (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:15960:22)
+    at HTMLUnknownElement.callCallback2 (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:3678:22)
+    at Object.invokeGuardedCallbackDev (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:3703:24)
+    at invokeGuardedCallback (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:3737:39)
+    at beginWork$1 (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19816:15)
+    at performUnitOfWork (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19249:20)
+    at workLoopSync (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19188:13)
+[ 1312147ms] TypeError: Cannot read properties of undefined (reading 'name')
+    at Chat (http://localhost:5173/src/pages/Chat.tsx:41:21)
+    at renderWithHooks (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:11594:26)
+    at mountIndeterminateComponent (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:14972:21)
+    at beginWork (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:15960:22)
+    at HTMLUnknownElement.callCallback2 (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:3678:22)
+    at Object.invokeGuardedCallbackDev (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:3703:24)
+    at invokeGuardedCallback (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:3737:39)
+    at beginWork$1 (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19816:15)
+    at performUnitOfWork (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19249:20)
+    at workLoopSync (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19188:13)
+[ 1312116ms] [ERROR] The above error occurred in the <Chat> component:
+
+    at Chat (http://localhost:5173/src/pages/Chat.tsx:38:32)
+    at main
+    at div
+    at div
+    at Shell (http://localhost:5173/src/components/Shell.tsx:23:3)
+    at App (http://localhost:5173/src/App.tsx?t=1796477690375:25:31)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:14077
+[ 1312147ms] TypeError: Cannot read properties of undefined (reading 'name')
+    at Chat (http://localhost:5173/src/pages/Chat.tsx:41:21)
+    at renderWithHooks (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:11594:26)
+    at mountIndeterminateComponent (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:14972:21)
+    at beginWork (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:15960:22)
+    at beginWork$1 (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19804:22)
+    at performUnitOfWork (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19249:20)
+    at workLoopSync (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19188:13)
+    at renderRootSync (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19167:15)
+    at recoverFromConcurrentError (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:18784:28)
+    at performConcurrentWorkOnRoot (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:18732:30)

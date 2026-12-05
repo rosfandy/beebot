@@ -1,4 +1,1 @@
-export interface User {
-  email: string;
-  name: string;
-}
+export type Screen = "chat" | "library" | "settings";
