@@ -10,7 +10,7 @@ export default function App() {
 
   return (
     <Shell screen={screen} onNavigate={setScreen}>
-      {screen === "chat" && <Chat />}
+      {screen === "chat" && <Chat onGoToLibrary={() => setScreen("library")} />}
       {screen === "library" && <Library />}
       {screen === "settings" && <Settings />}
     </Shell>

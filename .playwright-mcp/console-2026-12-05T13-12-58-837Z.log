@@ -45,3 +45,6 @@ Visit https://reactjs.org/link/error-boundaries to learn more about error bounda
     at renderRootSync (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:19167:15)
     at recoverFromConcurrentError (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:18784:28)
     at performConcurrentWorkOnRoot (http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:18732:30)
+[ 1980858ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/chunk-TBBDLHAM.js?v=10195eca:21606
+[ 1999497ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/kbs:0
+[ 1999501ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/kbs:0
