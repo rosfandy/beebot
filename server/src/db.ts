@@ -20,8 +20,6 @@ export function createDb(path: string) {
 
 export function initSchema(db: Database.Database) {
   sqliteVec.load(db);
-  // no detached work survives a restart — anything stuck in processing is orphaned
-  db.exec("UPDATE documents SET status = 'failed', error = 'Interrupted by server restart' WHERE status = 'processing'");
   // migration for DBs created before source_url existed
   const docCols = (db.prepare("PRAGMA table_info(documents)").all() as { name: string }[]).map((c) => c.name);
   if (docCols.length > 0 && !docCols.includes("source_url")) {
@@ -62,6 +60,8 @@ export function initSchema(db: Database.Database) {
     );
     INSERT OR IGNORE INTO settings (id) VALUES (1);
   `);
+  // no detached work survives a restart — anything stuck in processing is orphaned
+  db.exec("UPDATE documents SET status = 'failed', error = 'Interrupted by server restart' WHERE status = 'processing'");
 }
 
 export const db = createDb(join(dataDir, "app.db"));
