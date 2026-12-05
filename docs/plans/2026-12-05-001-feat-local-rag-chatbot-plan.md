@@ -1,7 +1,7 @@
 ---
 title: "feat: Local RAG Chatbot (Library, grounded streaming Chat, Settings)"
 type: feat
-status: active
+status: completed
 date: 2026-12-05
 origin: docs/brainstorms/local-rag-chatbot-requirements.md
 ---
