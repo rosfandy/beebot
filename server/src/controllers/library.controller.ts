@@ -8,7 +8,7 @@ import {
   listDocuments as listDocumentsSvc,
   listKbs as listKbsSvc,
 } from "../services/library.service";
-import { createDocumentRow, ingestDocument } from "../services/ingestion.service";
+import { createDocumentRow, ingestDocument, ingestFile } from "../services/ingestion.service";
 import { uploadMedia } from "../services/media.service";
 
 function sendError(res: Response, err: unknown) {
@@ -16,8 +16,8 @@ function sendError(res: Response, err: unknown) {
   res.status(message.includes("not found") ? 404 : 400).json({ error: message });
 }
 
-// v1 allowlist; .pdf joins in U8
-const ALLOWED_EXTENSIONS = [".md", ".txt"];
+// v1 allowlist (case-insensitive)
+const ALLOWED_EXTENSIONS = [".md", ".txt", ".pdf"];
 
 export async function listKbs(_req: Request, res: Response) {
   try {
@@ -82,8 +82,6 @@ export async function createDocumentFromFile(req: Request, res: Response) {
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
       return res.status(400).json({ error: `Unsupported file type "${ext}" — allowed: ${ALLOWED_EXTENSIONS.join(", ")}` });
     }
-    const text = file.buffer.toString("utf8");
-    if (!text.trim()) return res.status(400).json({ error: "File has no extractable text" });
     let sourceUrl: string | null = null;
     try {
       sourceUrl = await uploadMedia(file.buffer, file.originalname, file.mimetype);
@@ -92,9 +90,9 @@ export async function createDocumentFromFile(req: Request, res: Response) {
       return res.status(400).json({ error: err instanceof Error ? err.message : "Media upload failed" });
     }
     const doc = createDocumentRow(db, Number(req.params.id), file.originalname, "file", sourceUrl);
+    // respond immediately so the UI can show "processing"; extraction+ingestion continue detached
     res.status(201).json(doc);
-    void ingestDocument(db, doc.id, text);
-  } catch (err) {
+    void ingestFile(db, doc.id, file.buffer, ext);  } catch (err) {
     sendError(res, err);
   }
 }

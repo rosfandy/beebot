@@ -14,6 +14,7 @@
     "better-sqlite3": "^13.2.0",
     "express": "^4.21.2",
     "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5",
     "sqlite-vec": "^0.1.9"
   },
   "devDependencies": {
@@ -21,6 +22,7 @@
     "@types/express": "^4.17.21",
     "@types/multer": "^2.3.0",
     "@types/node": "^22.10.5",
+    "@types/pdf-parse": "^1.1.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^5.1.2"

@@ -4,6 +4,7 @@ import { embedTexts } from "./embedding.service";
 import type { DocumentRow } from "./library.service";
 import { getKb } from "./library.service";
 import { getSettings } from "./settings.service";
+import { PDFParse } from "pdf-parse";
 
 export function createDocumentRow(
   database: Database,
@@ -21,11 +22,55 @@ export function createDocumentRow(
     .get(lastInsertRowid) as DocumentRow;
 }
 
+export function markDocumentFailed(database: Database, docId: number, error: string): void {
+  database.prepare("UPDATE documents SET status = 'failed', error = ? WHERE id = ?").run(error, docId);
+}
+
 // vec0 inserts require literal integers for rowid/partition key — values here are
 // internally generated ids, guarded below (sqlite-vec 0.1.9 quirk with bound params)
 function vecLiteral(n: number): string {
   if (!Number.isSafeInteger(n) || n < 0) throw new Error(`vec id must be a safe non-negative int, got ${n}`);
   return String(n);
+}
+
+export async function extractFileText(buffer: Buffer, ext: string): Promise<string> {
+  if (ext === ".pdf") {
+    const parser = new PDFParse({ data: new Uint8Array(buffer) });
+    try {
+      // join per-page text: the combined .text adds "-- N of M --" page markers
+      const result = await parser.getText();
+      return result.pages.map((p) => p.text).join("\n\n");
+    } finally {
+      await parser.destroy();
+    }
+  }
+  return buffer.toString("utf8");
+}
+
+// Full file path: extract -> ingest; every failure lands on the document row
+export async function ingestFile(
+  database: Database,
+  docId: number,
+  buffer: Buffer,
+  ext: string,
+  deps: { embed?: typeof embedTexts } = {}
+): Promise<void> {
+  let text: string;
+  try {
+    text = await extractFileText(buffer, ext);
+  } catch (err) {
+    markDocumentFailed(database, docId, err instanceof Error ? err.message : "Extraction failed");
+    return;
+  }
+  if (!text.trim()) {
+    markDocumentFailed(
+      database,
+      docId,
+      ext === ".pdf" ? "No extractable text (scanned PDF?)" : "File has no extractable text"
+    );
+    return;
+  }
+  await ingestDocument(database, docId, text, deps);
 }
 
 export async function ingestDocument(
@@ -66,9 +111,6 @@ export async function ingestDocument(
     });
     tx();
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Ingestion failed";
-    database
-      .prepare("UPDATE documents SET status = 'failed', error = ? WHERE id = ?")
-      .run(message, docId);
+    markDocumentFailed(database, docId, err instanceof Error ? err.message : "Ingestion failed");
   }
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchJson } from "../lib/api";
 import type { DocumentRow, Kb } from "../types";
 
-const ACCEPTED = ".md,.txt"; // .pdf joins in U8
+const ACCEPTED = ".md,.txt,.pdf";
 
 function StatusBadge({ doc }: { doc: DocumentRow }) {
   const styles: Record<DocumentRow["status"], string> = {
@@ -286,7 +286,7 @@ export default function Library() {
               <i className="fa-solid fa-book-bookmark text-sm"></i>
             </div>
             <p className="text-xs font-semibold text-slate-600">Create your first knowledge base</p>
-            <p className="text-[10px] text-slate-400 mt-1">Upload .md or .txt files, or paste text</p>
+            <p className="text-[10px] text-slate-400 mt-1">Upload .md, .txt, or .pdf files, or paste text</p>
           </button>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
