@@ -9,6 +9,7 @@ import {
   listKbs as listKbsSvc,
 } from "../services/library.service";
 import { createDocumentRow, ingestDocument } from "../services/ingestion.service";
+import { uploadMedia } from "../services/media.service";
 
 function sendError(res: Response, err: unknown) {
   const message = err instanceof Error ? err.message : "Unexpected error";
@@ -83,7 +84,14 @@ export async function createDocumentFromFile(req: Request, res: Response) {
     }
     const text = file.buffer.toString("utf8");
     if (!text.trim()) return res.status(400).json({ error: "File has no extractable text" });
-    const doc = createDocumentRow(db, Number(req.params.id), file.originalname, "file");
+    let sourceUrl: string | null = null;
+    try {
+      sourceUrl = await uploadMedia(file.buffer, file.originalname, file.mimetype);
+    } catch (err) {
+      // third-party upload configured but failed — surface it, never a silent gap (R3)
+      return res.status(400).json({ error: err instanceof Error ? err.message : "Media upload failed" });
+    }
+    const doc = createDocumentRow(db, Number(req.params.id), file.originalname, "file", sourceUrl);
     res.status(201).json(doc);
     void ingestDocument(db, doc.id, text);
   } catch (err) {

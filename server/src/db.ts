@@ -20,6 +20,11 @@ export function createDb(path: string) {
 
 export function initSchema(db: Database.Database) {
   sqliteVec.load(db);
+  // migration for DBs created before source_url existed
+  const docCols = (db.prepare("PRAGMA table_info(documents)").all() as { name: string }[]).map((c) => c.name);
+  if (docCols.length > 0 && !docCols.includes("source_url")) {
+    db.exec("ALTER TABLE documents ADD COLUMN source_url TEXT");
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS kbs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,6 +38,7 @@ export function initSchema(db: Database.Database) {
       kind TEXT NOT NULL CHECK (kind IN ('file','text')),
       status TEXT NOT NULL DEFAULT 'processing' CHECK (status IN ('processing','ready','failed')),
       error TEXT,
+      source_url TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE TABLE IF NOT EXISTS chunks (

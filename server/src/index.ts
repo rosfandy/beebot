@@ -1,4 +1,11 @@
 import express from "express";
+import { loadEnvFile } from "node:process";
+
+try {
+  loadEnvFile(); // .env is optional — local mode works without it
+} catch {
+  /* no .env */
+}
 import healthRoutes from "./routes/health.routes";
 import chatRoutes from "./routes/chat.routes";
 import libraryRoutes, { documentsRouter } from "./routes/library.routes";

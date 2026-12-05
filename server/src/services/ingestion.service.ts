@@ -9,12 +9,13 @@ export function createDocumentRow(
   database: Database,
   kbId: number,
   name: string,
-  kind: "file" | "text"
+  kind: "file" | "text",
+  sourceUrl: string | null = null
 ): DocumentRow {
   getKb(database, kbId); // 404 if missing
   const { lastInsertRowid } = database
-    .prepare("INSERT INTO documents (kb_id, name, kind, status) VALUES (?, ?, ?, 'processing')")
-    .run(kbId, name, kind);
+    .prepare("INSERT INTO documents (kb_id, name, kind, status, source_url) VALUES (?, ?, ?, 'processing', ?)")
+    .run(kbId, name, kind, sourceUrl);
   return database
     .prepare("SELECT * FROM documents WHERE id = ?")
     .get(lastInsertRowid) as DocumentRow;
