@@ -28,6 +28,7 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
 
     const patchAssistant = (patch: (m: Message) => Message) =>
       setMessages((m) => {
+        if (m.length === 0) return m; // New Chat cleared mid-stream — drop late deltas
         const next = [...m];
         next[next.length - 1] = patch(next[next.length - 1]);
         return next;
