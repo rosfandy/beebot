@@ -17,7 +17,7 @@ export async function sendMessage(req: Request, res: Response): Promise<void> {
 
   try {
     for await (const evt of answerQuestion(db, { kbId: Number(kbId), message })) {
-      if (req.destroyed) break; // client went away — stop generating
+      if (res.destroyed) break; // client went away — stop generating
       res.write(`event: ${evt.event}\ndata: ${JSON.stringify(evt.data)}\n\n`);
     }
   } catch {
