@@ -1,0 +1,32 @@
+- generic [ref=f5e4]:
+  - link "auto_awesome BeeBot AI" [ref=f5e6] [cursor=pointer]:
+    - /url: "#"
+    - generic [ref=f5e7]: auto_awesome
+    - generic [ref=f5e9]: BeeBot AI
+  - generic [ref=f5e10]:
+    - generic [ref=f5e11]:
+      - heading "Welcome back to BeeBot" [level=1] [ref=f5e12]
+      - paragraph [ref=f5e13]: Enter your credentials to access your workspace
+    - generic [ref=f5e14]:
+      - generic [ref=f5e15]:
+        - generic [ref=f5e16]: Email address
+        - generic [ref=f5e17]:
+          - generic: mail
+          - textbox "Email address" [ref=f5e18]:
+            - /placeholder: name@example.com
+      - generic [ref=f5e19]:
+        - generic [ref=f5e20]:
+          - generic [ref=f5e21]: Password
+          - link "Forgot password?" [ref=f5e22] [cursor=pointer]:
+            - /url: "#"
+        - generic [ref=f5e23]:
+          - generic: lock
+          - textbox "Password" [ref=f5e24]:
+            - /placeholder: ••••••••
+      - button "Sign In arrow_forward" [ref=f5e25] [cursor=pointer]:
+        - generic [ref=f5e26]: Sign In
+        - generic [ref=f5e27]: arrow_forward
+  - paragraph [ref=f5e28]:
+    - text: Don't have an account?
+    - link "Sign up" [ref=f5e29] [cursor=pointer]:
+      - /url: "#"

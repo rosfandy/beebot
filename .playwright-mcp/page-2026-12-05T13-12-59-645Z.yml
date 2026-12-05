@@ -1,0 +1,28 @@
+- generic [ref=f2e29]:
+  - link " BeeBot" [ref=f2e31] [cursor=pointer]:
+    - /url: "#"
+    - generic [ref=f2e32]: 
+    - generic [ref=f2e34]: BeeBot
+  - generic [ref=f2e35]:
+    - generic [ref=f2e36]:
+      - heading "Create your account" [level=1] [ref=f2e37]
+      - paragraph [ref=f2e38]: Sign up to start chatting with BeeBot
+    - generic [ref=f2e39]:
+      - generic [ref=f2e40]:
+        - generic [ref=f2e41]: Full name
+        - textbox "Full name" [ref=f2e42]:
+          - /placeholder: Judha Maygustya
+      - generic [ref=f2e43]:
+        - generic [ref=f2e44]: Email address
+        - textbox "Email address" [ref=f2e45]:
+          - /placeholder: name@example.com
+      - generic [ref=f2e46]:
+        - generic [ref=f2e47]: Password
+        - textbox "Password" [ref=f2e48]:
+          - /placeholder: ••••••••
+      - button "Create Account " [ref=f2e49] [cursor=pointer]:
+        - generic [ref=f2e50]: Create Account
+        - generic [ref=f2e51]: 
+  - paragraph [ref=f2e52]:
+    - text: Already have an account?
+    - button "Sign in" [ref=f2e53] [cursor=pointer]

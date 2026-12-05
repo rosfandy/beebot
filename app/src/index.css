@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Scale the whole rem-based UI (fonts, spacing, icons) with viewport width */
+html {
+  font-size: clamp(12px, 0.5vw + 10px, 16px);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 40px -15px rgba(79, 70, 229, 0.08);
+}
+.auth-glow {
+  box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.3);
+}
+
+/* Custom scrollbar for sidebar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 4px;
+}
