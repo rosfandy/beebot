@@ -1,12 +1,27 @@
-import { Request, Response } from "express";
-import * as chatService from "../services/chat.service";
+import type { Request, Response } from "express";
+import { db } from "../db";
+import { answerQuestion } from "../services/chat.service";
 
 export async function sendMessage(req: Request, res: Response): Promise<void> {
-  try {
-    const { message } = req.body ?? {};
-    const reply = await chatService.sendMessage(message);
-    res.json({ reply });
-  } catch (err) {
-    res.status(400).json({ error: (err as Error).message });
+  const { kbId, message } = req.body ?? {};
+  if (!kbId || typeof message !== "string" || !message.trim()) {
+    res.status(400).json({ error: "kbId and message are required" });
+    return;
   }
+
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+  });
+
+  try {
+    for await (const evt of answerQuestion(db, { kbId: Number(kbId), message })) {
+      if (req.destroyed) break; // client went away — stop generating
+      res.write(`event: ${evt.event}\ndata: ${JSON.stringify(evt.data)}\n\n`);
+    }
+  } catch {
+    // generator catches its own errors; this guards header-write failures
+  }
+  res.end();
 }
