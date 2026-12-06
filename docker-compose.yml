@@ -1,6 +1,6 @@
 # Local infra for the RAG chatbot (the app itself still runs on the host with npm run dev).
 # - ollama: local embeddings + local chat model. The server reaches it via
-#   http://localhost:11434, which is already the default in Settings.
+#   http://127.0.0.1:11434, which is already the default in Settings.
 services:
   ollama:
     image: ollama/ollama:latest
