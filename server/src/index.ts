@@ -2,7 +2,7 @@ import express from "express";
 import { loadEnvFile } from "node:process";
 
 try {
-  loadEnvFile(); // .env is optional — local mode works without it
+  loadEnvFile(); // .env is optional, local mode works without it
 } catch {
   /* no .env */
 }
