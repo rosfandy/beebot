@@ -1,4 +1,4 @@
-import type { Database } from "better-sqlite3";
+import type { Db } from "../db";
 import { buildSystemPrompt, streamAnswer } from "./llm.service";
 import { retrieveChunks, type RetrievedChunk } from "./retrieval.service";
 import { getSettings } from "./settings.service";
@@ -20,7 +20,7 @@ export const REFUSAL_TEXT =
   "I don't know — that isn't covered by the documents in this knowledge base.";
 
 export async function* answerQuestion(
-  database: Database,
+  database: Db,
   input: { kbId: number; message: string },
   deps: {
     embed?: typeof import("./embedding.service").embedTexts;
@@ -32,7 +32,7 @@ export async function* answerQuestion(
   const stream = deps.stream ?? streamAnswer;
 
   try {
-    const settings = getSettings(database);
+    const settings = await getSettings(database);
     const chunks = await retrieve(database, input.kbId, input.message, { embed: deps.embed });
 
     // Refusal: nothing retrieved, or the best match is too far from the question

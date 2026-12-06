@@ -1,11 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { createDb } from "../db";
+import { afterAll, describe, expect, it } from "vitest";
+import { createDb, type Db } from "../db";
 import { getSettings, updateSettings } from "./settings.service";
 
+const dbs: Db[] = [];
+async function setup() {
+  const database = await createDb(":memory:");
+  dbs.push(database);
+  return database;
+}
+afterAll(() => Promise.all(dbs.map((d) => d.$disconnect())));
+
 describe("settings service", () => {
-  it("returns Ollama defaults before any update", () => {
-    const database = createDb(":memory:");
-    expect(getSettings(database)).toEqual({
+  it("returns Ollama defaults before any update", async () => {
+    const database = await setup();
+    expect(await getSettings(database)).toEqual({
       custom_instructions: "",
       chat_model: "llama3.2",
       provider_type: "openai-compatible",
@@ -15,9 +23,9 @@ describe("settings service", () => {
     });
   });
 
-  it("saves provider configuration and returns updated values", () => {
-    const database = createDb(":memory:");
-    const updated = updateSettings(database, {
+  it("saves provider configuration and returns updated values", async () => {
+    const database = await setup();
+    const updated = await updateSettings(database, {
       custom_instructions: "Answer in bullet points",
       provider_type: "anthropic",
       base_url: "https://api.anthropic.com",
@@ -30,22 +38,22 @@ describe("settings service", () => {
       api_key: "sk-ant-test",
       chat_model: "claude-sonnet-4-5",
     });
-    expect(getSettings(database)).toEqual(updated);
+    expect(await getSettings(database)).toEqual(updated);
   });
 
-  it("rejects an unknown provider type", () => {
-    const database = createDb(":memory:");
-    expect(() => updateSettings(database, { provider_type: "gemini" as never })).toThrow(/Unknown provider/);
+  it("rejects an unknown provider type", async () => {
+    const database = await setup();
+    await expect(updateSettings(database, { provider_type: "gemini" as never })).rejects.toThrow(/Unknown provider/);
   });
 
-  it("rejects a base URL without a scheme", () => {
-    const database = createDb(":memory:");
-    expect(() => updateSettings(database, { base_url: "api.openai.com/v1" })).toThrow(/must start with/);
+  it("rejects a base URL without a scheme", async () => {
+    const database = await setup();
+    await expect(updateSettings(database, { base_url: "api.openai.com/v1" })).rejects.toThrow(/must start with/);
   });
 
-  it("does not change the embedding model", () => {
-    const database = createDb(":memory:");
-    updateSettings(database, { chat_model: "qwen2.5" });
-    expect(getSettings(database).embedding_model).toBe("nomic-embed-text");
+  it("does not change the embedding model", async () => {
+    const database = await setup();
+    await updateSettings(database, { chat_model: "qwen2.5" });
+    expect((await getSettings(database)).embedding_model).toBe("nomic-embed-text");
   });
 });

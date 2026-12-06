@@ -21,7 +21,7 @@ const ALLOWED_EXTENSIONS = [".md", ".txt", ".pdf"];
 
 export async function listKbs(_req: Request, res: Response) {
   try {
-    res.json(listKbsSvc(db));
+    res.json(await listKbsSvc(db));
   } catch (err) {
     sendError(res, err);
   }
@@ -29,7 +29,7 @@ export async function listKbs(_req: Request, res: Response) {
 
 export async function createKb(req: Request, res: Response) {
   try {
-    res.status(201).json(createKbSvc(db, req.body?.name));
+    res.status(201).json(await createKbSvc(db, req.body?.name));
   } catch (err) {
     sendError(res, err);
   }
@@ -37,7 +37,7 @@ export async function createKb(req: Request, res: Response) {
 
 export async function deleteKb(req: Request, res: Response) {
   try {
-    deleteKbSvc(db, Number(req.params.id));
+    await deleteKbSvc(db, Number(req.params.id));
     res.json({ ok: true });
   } catch (err) {
     sendError(res, err);
@@ -46,7 +46,7 @@ export async function deleteKb(req: Request, res: Response) {
 
 export async function listDocuments(req: Request, res: Response) {
   try {
-    res.json(listDocumentsSvc(db, Number(req.params.id)));
+    res.json(await listDocumentsSvc(db, Number(req.params.id)));
   } catch (err) {
     sendError(res, err);
   }
@@ -54,7 +54,7 @@ export async function listDocuments(req: Request, res: Response) {
 
 export async function deleteDocument(req: Request, res: Response) {
   try {
-    deleteDocumentSvc(db, Number(req.params.id));
+    await deleteDocumentSvc(db, Number(req.params.id));
     res.json({ ok: true });
   } catch (err) {
     sendError(res, err);
@@ -65,7 +65,7 @@ export async function createDocumentFromText(req: Request, res: Response) {
   try {
     const text = typeof req.body?.text === "string" ? req.body.text : "";
     if (!text.trim()) return res.status(400).json({ error: "Text is required" });
-    const doc = createDocumentRow(db, Number(req.params.id), req.body?.name?.trim() || "Pasted text", "text");
+    const doc = await createDocumentRow(db, Number(req.params.id), req.body?.name?.trim() || "Pasted text", "text");
     // respond immediately so the UI can show "processing"; ingestion continues detached
     res.status(201).json(doc);
     void ingestDocument(db, doc.id, text);
@@ -89,7 +89,7 @@ export async function createDocumentFromFile(req: Request, res: Response) {
       // third-party upload configured but failed — surface it, never a silent gap (R3)
       return res.status(400).json({ error: err instanceof Error ? err.message : "Media upload failed" });
     }
-    const doc = createDocumentRow(db, Number(req.params.id), file.originalname, "file", sourceUrl);
+    const doc = await createDocumentRow(db, Number(req.params.id), file.originalname, "file", sourceUrl);
     // respond immediately so the UI can show "processing"; extraction+ingestion continue detached
     res.status(201).json(doc);
     void ingestFile(db, doc.id, file.buffer, ext);  } catch (err) {

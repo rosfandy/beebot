@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Kb {
+  id        Int        @id @default(autoincrement())
+  name      String
+  createdAt DateTime   @default(now()) @map("created_at")
+  documents Document[]
+
+  @@map("kbs")
+}
+
+model Document {
+  id        Int      @id @default(autoincrement())
+  kbId      Int      @map("kb_id")
+  kb        Kb       @relation(fields: [kbId], references: [id], onDelete: Cascade)
+  name      String
+  kind      String
+  status    String   @default("processing")
+  error     String?
+  sourceUrl String?  @map("source_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  chunks    Chunk[]
+
+  @@index([kbId])
+  @@map("documents")
+}
+
+model Chunk {
+  id        Int      @id @default(autoincrement())
+  docId     Int      @map("doc_id")
+  document  Document @relation(fields: [docId], references: [id], onDelete: Cascade)
+  kbId      Int      @map("kb_id")
+  chunkIndex Int     @map("chunk_index")
+  text      String
+  // embedding vector stored as JSON — sqlite-vec can't run under Prisma, so KNN is computed in JS
+  embedding String?
+
+  @@index([kbId])
+  @@map("chunks")
+}
+
+model Setting {
+  id                 Int    @id @default(1)
+  customInstructions String @default("") @map("custom_instructions")
+  chatModel          String @default("llama3.2") @map("chat_model")
+  providerType       String @default("openai-compatible") @map("provider_type")
+  baseUrl            String @default("http://localhost:11434/v1") @map("base_url")
+  apiKey             String @default("") @map("api_key")
+  embeddingModel     String @default("nomic-embed-text") @map("embedding_model")
+
+  @@map("settings")
+}

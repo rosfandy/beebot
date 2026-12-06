@@ -6,17 +6,20 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc --noEmit",
     "start": "tsx src/index.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:push": "prisma db push",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.115",
     "@ai-sdk/openai-compatible": "^3.0.100",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "ai": "^7.1.1",
     "better-sqlite3": "^13.2.0",
     "express": "^4.21.2",
     "multer": "^2.5.0",
-    "pdf-parse": "^2.4.5",
-    "sqlite-vec": "^0.1.9"
+    "pdf-parse": "^2.4.5"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
@@ -24,6 +27,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^22.10.5",
     "@types/pdf-parse": "^1.1.5",
+    "prisma": "^7.10.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^5.1.2"

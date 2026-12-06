@@ -1,16 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { createDb, EMBEDDING_DIM } from "../db";
+import { afterAll, describe, expect, it } from "vitest";
+import { createDb, EMBEDDING_DIM, type Db } from "../db";
 import { createKb } from "./library.service";
 import { createDocumentRow, ingestDocument } from "./ingestion.service";
 import { retrieveChunks } from "./retrieval.service";
 
-function setup() {
-  const database = createDb(":memory:");
-  return { database, kb: createKb(database, "KB A"), other: createKb(database, "KB B") };
+const dbs: Db[] = [];
+async function setup() {
+  const database = await createDb(":memory:");
+  dbs.push(database);
+  return { database, kb: await createKb(database, "KB A"), other: await createKb(database, "KB B") };
 }
+afterAll(() => Promise.all(dbs.map((d) => d.$disconnect())));
 
-async function ingestAbout(database: any, kbId: number, name: string, topic: string, axis: number) {
-  const doc = createDocumentRow(database, kbId, name, "text");
+async function ingestAbout(database: Db, kbId: number, name: string, topic: string, axis: number) {
+  const doc = await createDocumentRow(database, kbId, name, "text");
   await ingestDocument(database, doc.id, `${topic} ${topic} ${topic}`, {
     embed: async (texts) =>
       texts.map(() => {
@@ -24,7 +27,7 @@ async function ingestAbout(database: any, kbId: number, name: string, topic: str
 
 describe("retrieval service", () => {
   it("ranks chunks by distance and joins document names", async () => {
-    const { database, kb } = setup();
+    const { database, kb } = await setup();
     await ingestAbout(database, kb.id, "alpha.md", "alpha content", 0);
     await ingestAbout(database, kb.id, "beta.md", "beta content", 1);
 
@@ -42,7 +45,7 @@ describe("retrieval service", () => {
   });
 
   it("never returns chunks from another KB (partition isolation)", async () => {
-    const { database, kb, other } = setup();
+    const { database, kb, other } = await setup();
     await ingestAbout(database, other.id, "foreign.md", "foreign content", 0);
     await ingestAbout(database, kb.id, "local.md", "local content", 0);
 
@@ -57,7 +60,7 @@ describe("retrieval service", () => {
   });
 
   it("returns empty for a KB with no documents", async () => {
-    const { database, kb } = setup();
+    const { database, kb } = await setup();
     const query = Array(EMBEDDING_DIM).fill(0);
     query[0] = 1;
     const chunks = await retrieveChunks(database, kb.id, "anything", {

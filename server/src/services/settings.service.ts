@@ -1,5 +1,5 @@
-import type { Database } from "better-sqlite3";
-import type { db as appDb } from "../db";
+import type { Setting } from "@prisma/client";
+import type { Db } from "../db";
 
 export type ProviderType = "openai-compatible" | "anthropic";
 
@@ -14,18 +14,24 @@ export interface Settings {
 
 const PROVIDERS: ProviderType[] = ["openai-compatible", "anthropic"];
 
-export function getSettings(database: Database | typeof appDb): Settings {
-  // Schema seeds row id=1, so this always returns a row
-  return database
-    .prepare("SELECT custom_instructions, chat_model, provider_type, base_url, api_key, embedding_model FROM settings WHERE id = 1")
-    .get() as Settings;
+function toSettings(row: Setting): Settings {
+  return {
+    custom_instructions: row.customInstructions,
+    chat_model: row.chatModel,
+    provider_type: row.providerType as ProviderType,
+    base_url: row.baseUrl,
+    api_key: row.apiKey,
+    embedding_model: row.embeddingModel,
+  };
 }
 
-export function updateSettings(
-  database: Database | typeof appDb,
-  patch: Partial<Settings>
-): Settings {
-  const current = getSettings(database);
+export async function getSettings(database: Db): Promise<Settings> {
+  // Schema seeds row id=1 via upsert, so this always returns a row
+  return toSettings(await database.setting.upsert({ where: { id: 1 }, update: {}, create: {} }));
+}
+
+export async function updateSettings(database: Db, patch: Partial<Settings>): Promise<Settings> {
+  const current = await getSettings(database);
 
   const provider_type = patch.provider_type ?? current.provider_type;
   if (!PROVIDERS.includes(provider_type)) {
@@ -44,10 +50,16 @@ export function updateSettings(
     api_key: patch.api_key ?? current.api_key,
     embedding_model: current.embedding_model, // read-only: embeddings always run locally via Ollama
   };
-  database
-    .prepare(
-      "UPDATE settings SET custom_instructions = ?, chat_model = ?, provider_type = ?, base_url = ?, api_key = ? WHERE id = 1"
-    )
-    .run(next.custom_instructions, next.chat_model, next.provider_type, next.base_url, next.api_key);
+  await database.setting.update({
+    where: { id: 1 },
+    data: {
+      customInstructions: next.custom_instructions,
+      chatModel: next.chat_model,
+      providerType: next.provider_type,
+      baseUrl: next.base_url,
+      apiKey: next.api_key,
+      embeddingModel: next.embedding_model,
+    },
+  });
   return next;
 }

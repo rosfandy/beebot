@@ -1,82 +1,84 @@
-import { describe, expect, it } from "vitest";
-import { createDb, EMBEDDING_DIM } from "../db";
+import { afterAll, describe, expect, it } from "vitest";
+import { createDb, EMBEDDING_DIM, type Db } from "../db";
 import { createKb, deleteDocument, listDocuments } from "./library.service";
 import { createDocumentRow, ingestDocument, ingestFile } from "./ingestion.service";
 
+const dbs: Db[] = [];
 const fakeEmbed = async (texts: string[]) =>
   texts.map((t) => Array.from({ length: EMBEDDING_DIM }, (_, i) => (t.length % 7 + i) / 100));
 
-function setup() {
-  const database = createDb(":memory:");
-  const kb = createKb(database, "Test KB");
+async function setup() {
+  const database = await createDb(":memory:");
+  dbs.push(database);
+  const kb = await createKb(database, "Test KB");
   return { database, kbId: kb.id };
 }
+afterAll(() => Promise.all(dbs.map((d) => d.$disconnect())));
 
 describe("ingestion service", () => {
-  it("ingests text: status processing -> ready, chunks and vectors stored", async () => {
-    const { database, kbId } = setup();
-    const doc = createDocumentRow(database, kbId, "notes.txt", "file");
+  it("ingests text: status processing -> ready, chunks with embeddings stored", async () => {
+    const { database, kbId } = await setup();
+    const doc = await createDocumentRow(database, kbId, "notes.txt", "file");
     expect(doc.status).toBe("processing");
 
     let statusDuringEmbed = "";
     await ingestDocument(database, doc.id, "hello ".repeat(1000), {
       embed: async (texts, model) => {
-        const row = database.prepare("SELECT status FROM documents WHERE id = ?").get(doc.id) as { status: string };
-        statusDuringEmbed = row.status;
+        const row = await database.document.findUnique({ where: { id: doc.id }, select: { status: true } });
+        statusDuringEmbed = row!.status;
         return fakeEmbed(texts);
       },
     });
 
     expect(statusDuringEmbed).toBe("processing");
-    const after = database.prepare("SELECT status, error FROM documents WHERE id = ?").get(doc.id) as { status: string; error: string | null };
-    expect(after.status).toBe("ready");
-    expect(after.error).toBeNull();
+    const after = await database.document.findUnique({ where: { id: doc.id } });
+    expect(after!.status).toBe("ready");
+    expect(after!.error).toBeNull();
 
-    const chunkCount = (database.prepare("SELECT COUNT(*) AS n FROM chunks WHERE doc_id = ?").get(doc.id) as { n: number }).n;
-    const vecCount = (database.prepare("SELECT COUNT(*) AS n FROM chunk_vecs WHERE kb_id = ?").get(kbId) as { n: number }).n;
+    const chunkCount = await database.chunk.count({ where: { docId: doc.id } });
+    const embedded = await database.chunk.count({ where: { docId: doc.id, embedding: { not: null } } });
     expect(chunkCount).toBeGreaterThan(1);
-    expect(vecCount).toBe(chunkCount);
+    expect(embedded).toBe(chunkCount);
   });
 
   it("marks failed with a clear error for whitespace-only text", async () => {
-    const { database, kbId } = setup();
-    const doc = createDocumentRow(database, kbId, "empty", "text");
+    const { database, kbId } = await setup();
+    const doc = await createDocumentRow(database, kbId, "empty", "text");
     await ingestDocument(database, doc.id, "   \n\t ");
-    const after = database.prepare("SELECT status, error FROM documents WHERE id = ?").get(doc.id) as { status: string; error: string | null };
-    expect(after.status).toBe("failed");
-    expect(after.error).toMatch(/no extractable text/i);
-    expect((database.prepare("SELECT COUNT(*) AS n FROM chunks").get() as { n: number }).n).toBe(0);
+    const after = await database.document.findUnique({ where: { id: doc.id } });
+    expect(after!.status).toBe("failed");
+    expect(after!.error).toMatch(/no extractable text/i);
+    expect(await database.chunk.count()).toBe(0);
   });
 
   it("marks failed and stores no chunks when embedding throws", async () => {
-    const { database, kbId } = setup();
-    const doc = createDocumentRow(database, kbId, "broken.txt", "file");
+    const { database, kbId } = await setup();
+    const doc = await createDocumentRow(database, kbId, "broken.txt", "file");
     await ingestDocument(database, doc.id, "some real content here", {
       embed: async () => {
         throw new Error("Ollama is down");
       },
     });
-    const after = database.prepare("SELECT status, error FROM documents WHERE id = ?").get(doc.id) as { status: string; error: string | null };
-    expect(after.status).toBe("failed");
-    expect(after.error).toBe("Ollama is down");
-    expect((database.prepare("SELECT COUNT(*) AS n FROM chunks").get() as { n: number }).n).toBe(0);
+    const after = await database.document.findUnique({ where: { id: doc.id } });
+    expect(after!.status).toBe("failed");
+    expect(after!.error).toBe("Ollama is down");
+    expect(await database.chunk.count()).toBe(0);
   });
 
-  it("integrates with delete: ingested document's chunks and vectors are removed", async () => {
-    const { database, kbId } = setup();
-    const doc = createDocumentRow(database, kbId, "temp.txt", "file");
+  it("integrates with delete: ingested document's chunks are removed", async () => {
+    const { database, kbId } = await setup();
+    const doc = await createDocumentRow(database, kbId, "temp.txt", "file");
     await ingestDocument(database, doc.id, "content ".repeat(500), { embed: fakeEmbed });
-    expect((database.prepare("SELECT COUNT(*) AS n FROM chunks").get() as { n: number }).n).toBeGreaterThan(0);
+    expect(await database.chunk.count()).toBeGreaterThan(0);
 
-    deleteDocument(database, doc.id);
-    expect((database.prepare("SELECT COUNT(*) AS n FROM chunks").get() as { n: number }).n).toBe(0);
-    expect((database.prepare("SELECT COUNT(*) AS n FROM chunk_vecs").get() as { n: number }).n).toBe(0);
-    expect(listDocuments(database, kbId)).toHaveLength(0);
+    await deleteDocument(database, doc.id);
+    expect(await database.chunk.count()).toBe(0);
+    expect(await listDocuments(database, kbId)).toHaveLength(0);
   });
 
-  it("throws not-found when creating a document row for a missing KB", () => {
-    const { database } = setup();
-    expect(() => createDocumentRow(database, 999, "x.txt", "file")).toThrow(/not found/);
+  it("throws not-found when creating a document row for a missing KB", async () => {
+    const { database } = await setup();
+    await expect(createDocumentRow(database, 999, "x.txt", "file")).rejects.toThrow(/not found/);
   });
 });
 
@@ -105,33 +107,33 @@ function buildPdf(text: string, includeTextOps = true): Buffer {
 
 describe("file ingestion (extraction seam)", () => {
   it("extracts and ingests a text-based PDF to ready (AE1)", async () => {
-    const { database, kbId } = setup();
-    const doc = createDocumentRow(database, kbId, "report.pdf", "file");
+    const { database, kbId } = await setup();
+    const doc = await createDocumentRow(database, kbId, "report.pdf", "file");
     await ingestFile(database, doc.id, buildPdf("The secret phrase is honeybadger. ".repeat(40)), ".pdf", {
       embed: fakeEmbed,
     });
-    const after = database.prepare("SELECT status, error FROM documents WHERE id = ?").get(doc.id) as { status: string; error: string | null };
-    expect(after.status).toBe("ready");
-    const chunkTexts = database.prepare("SELECT text FROM chunks WHERE doc_id = ?").all(doc.id) as { text: string }[];
-    expect(chunkTexts.some((c) => c.text.includes("honeybadger"))).toBe(true);
+    const after = await database.document.findUnique({ where: { id: doc.id } });
+    expect(after!.status).toBe("ready");
+    const chunks = await database.chunk.findMany({ where: { docId: doc.id }, select: { text: true } });
+    expect(chunks.some((c) => c.text.includes("honeybadger"))).toBe(true);
   });
 
   it("marks a scanned PDF (no text ops) failed with the scanned-PDF message", async () => {
-    const { database, kbId } = setup();
-    const doc = createDocumentRow(database, kbId, "scan.pdf", "file");
+    const { database, kbId } = await setup();
+    const doc = await createDocumentRow(database, kbId, "scan.pdf", "file");
     await ingestFile(database, doc.id, buildPdf("", false), ".pdf", { embed: fakeEmbed });
-    const after = database.prepare("SELECT status, error FROM documents WHERE id = ?").get(doc.id) as { status: string; error: string | null };
-    expect(after.status).toBe("failed");
-    expect(after.error).toMatch(/scanned PDF/);
-    expect((database.prepare("SELECT COUNT(*) AS n FROM chunks").get() as { n: number }).n).toBe(0);
+    const after = await database.document.findUnique({ where: { id: doc.id } });
+    expect(after!.status).toBe("failed");
+    expect(after!.error).toMatch(/scanned PDF/);
+    expect(await database.chunk.count()).toBe(0);
   });
 
   it("marks corrupt PDF bytes failed without harming the server", async () => {
-    const { database, kbId } = setup();
-    const doc = createDocumentRow(database, kbId, "broken.pdf", "file");
+    const { database, kbId } = await setup();
+    const doc = await createDocumentRow(database, kbId, "broken.pdf", "file");
     await ingestFile(database, doc.id, Buffer.from("this is not a pdf"), ".pdf", { embed: fakeEmbed });
-    const after = database.prepare("SELECT status, error FROM documents WHERE id = ?").get(doc.id) as { status: string; error: string | null };
-    expect(after.status).toBe("failed");
-    expect(after.error).toBeTruthy();
+    const after = await database.document.findUnique({ where: { id: doc.id } });
+    expect(after!.status).toBe("failed");
+    expect(after!.error).toBeTruthy();
   });
 });

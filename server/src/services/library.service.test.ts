@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createDb } from "../db";
+import { afterAll, describe, expect, it } from "vitest";
+import { createDb, type Db } from "../db";
 import {
   createKb,
   deleteDocument,
@@ -9,77 +9,64 @@ import {
   listKbs,
 } from "./library.service";
 
-function setup() {
-  return createDb(":memory:");
+const dbs: Db[] = [];
+async function setup() {
+  return await createDb(":memory:");
 }
+afterAll(() => Promise.all(dbs.map((d) => d.$disconnect())));
 
 describe("library service", () => {
-  it("creates and lists KBs", () => {
-    const database = setup();
-    const kb = createKb(database, "Project Docs");
+  it("creates and lists KBs", async () => {
+    const database = await setup();
+    const kb = await createKb(database, "Project Docs");
     expect(kb.name).toBe("Project Docs");
     expect(kb.document_count).toBe(0);
-    createKb(database, "Notes");
-    expect(listKbs(database)).toHaveLength(2);
+    await createKb(database, "Notes");
+    expect(await listKbs(database)).toHaveLength(2);
   });
 
-  it("rejects an empty KB name", () => {
-    const database = setup();
-    expect(() => createKb(database, "  ")).toThrow(/required/);
-    expect(() => createKb(database, "")).toThrow(/required/);
+  it("rejects an empty KB name", async () => {
+    const database = await setup();
+    await expect(createKb(database, "  ")).rejects.toThrow(/required/);
+    await expect(createKb(database, "")).rejects.toThrow(/required/);
   });
 
-  it("throws not-found for a missing KB", () => {
-    const database = setup();
-    expect(() => getKb(database, 999)).toThrow(/not found/);
-    expect(() => listDocuments(database, 999)).toThrow(/not found/);
-    expect(() => deleteKb(database, 999)).toThrow(/not found/);
+  it("throws not-found for a missing KB", async () => {
+    const database = await setup();
+    await expect(getKb(database, 999)).rejects.toThrow(/not found/);
+    await expect(listDocuments(database, 999)).rejects.toThrow(/not found/);
+    await expect(deleteKb(database, 999)).rejects.toThrow(/not found/);
   });
 
-  it("deletes a KB and cascades documents, chunks, and vectors", () => {
-    const database = setup();
-    const kb = createKb(database, "KB");
-    const doc = database
-      .prepare("INSERT INTO documents (kb_id, name, kind) VALUES (?, 'a.md', 'file') RETURNING id")
-      .get(kb.id) as { id: number };
-    const chunk = database
-      .prepare("INSERT INTO chunks (doc_id, kb_id, chunk_index, text) VALUES (?, ?, 0, 'hello') RETURNING id")
-      .get(doc.id, kb.id) as { id: number };
-    database
-      .prepare(`INSERT INTO chunk_vecs (rowid, kb_id, embedding) VALUES (${chunk.id}, ${kb.id}, json('${JSON.stringify(Array(768).fill(0.1))}'))`)
-      .run();
+  it("deletes a KB and cascades documents and chunks", async () => {
+    const database = await setup();
+    const kb = await createKb(database, "KB");
+    const doc = await database.document.create({ data: { kbId: kb.id, name: "a.md", kind: "file" } });
+    await database.chunk.create({ data: { docId: doc.id, kbId: kb.id, chunkIndex: 0, text: "hello", embedding: JSON.stringify(Array(768).fill(0.1)) } });
 
-    deleteKb(database, kb.id);
+    await deleteKb(database, kb.id);
 
-    expect(database.prepare("SELECT COUNT(*) AS n FROM kbs").get()).toEqual({ n: 0 });
-    expect(database.prepare("SELECT COUNT(*) AS n FROM documents").get()).toEqual({ n: 0 });
-    expect(database.prepare("SELECT COUNT(*) AS n FROM chunks").get()).toEqual({ n: 0 });
-    expect(database.prepare("SELECT COUNT(*) AS n FROM chunk_vecs").get()).toEqual({ n: 0 });
+    expect(await database.kb.count()).toBe(0);
+    expect(await database.document.count()).toBe(0);
+    expect(await database.chunk.count()).toBe(0);
   });
 
-  it("deletes a single document and only its chunks/vectors", () => {
-    const database = setup();
-    const kb = createKb(database, "KB");
-    const insertDoc = database.prepare("INSERT INTO documents (kb_id, name, kind) VALUES (?, ?, 'text')");
-    const docA = insertDoc.run(kb.id, "a.txt").lastInsertRowid as number;
-    const docB = insertDoc.run(kb.id, "b.txt").lastInsertRowid as number;
-    const insertChunk = database.prepare("INSERT INTO chunks (doc_id, kb_id, chunk_index, text) VALUES (?, ?, 0, 'x')");
-    const chunkA = insertChunk.run(docA, kb.id).lastInsertRowid as number;
-    const chunkB = insertChunk.run(docB, kb.id).lastInsertRowid as number;
-    const insertVec = (chunkId: number) =>
-      database.prepare(`INSERT INTO chunk_vecs (rowid, kb_id, embedding) VALUES (${chunkId}, ${kb.id}, json('${JSON.stringify(Array(768).fill(0))}'))`).run();
-    insertVec(chunkA);
-    insertVec(chunkB);
+  it("deletes a single document and only its chunks", async () => {
+    const database = await setup();
+    const kb = await createKb(database, "KB");
+    const docA = await database.document.create({ data: { kbId: kb.id, name: "a.txt", kind: "text" } });
+    const docB = await database.document.create({ data: { kbId: kb.id, name: "b.txt", kind: "text" } });
+    await database.chunk.create({ data: { docId: docA.id, kbId: kb.id, chunkIndex: 0, text: "x", embedding: "[]" } });
+    await database.chunk.create({ data: { docId: docB.id, kbId: kb.id, chunkIndex: 0, text: "x", embedding: "[]" } });
 
-    deleteDocument(database, docA);
+    await deleteDocument(database, docA.id);
 
-    expect(listDocuments(database, kb.id)).toHaveLength(1);
-    expect(database.prepare("SELECT COUNT(*) AS n FROM chunks").get()).toEqual({ n: 1 });
-    expect(database.prepare("SELECT COUNT(*) AS n FROM chunk_vecs").get()).toEqual({ n: 1 });
+    expect(await listDocuments(database, kb.id)).toHaveLength(1);
+    expect(await database.chunk.count()).toBe(1);
   });
 
-  it("throws not-found when deleting a missing document", () => {
-    const database = setup();
-    expect(() => deleteDocument(database, 123)).toThrow(/not found/);
+  it("throws not-found when deleting a missing document", async () => {
+    const database = await setup();
+    await expect(deleteDocument(database, 123)).rejects.toThrow(/not found/);
   });
 });

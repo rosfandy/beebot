@@ -1,4 +1,4 @@
-import type { Database } from "better-sqlite3";
+import type { Db } from "../db";
 import { EMBEDDING_DIM } from "../db";
 import { embedTexts } from "./embedding.service";
 import { getSettings } from "./settings.service";
@@ -12,8 +12,23 @@ export interface RetrievedChunk {
   distance: number;
 }
 
+// sqlite-vec can't run under Prisma, so KNN is a JS scan — fine for a local
+// single-user KB (hundreds of chunks = sub-millisecond); revisit if KBs grow large.
+function cosineDistance(a: number[], b: number[]): number {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (na === 0 || nb === 0) return 1;
+  return 1 - dot / Math.sqrt(na * nb);
+}
+
 export async function retrieveChunks(
-  database: Database,
+  database: Db,
   kbId: number,
   question: string,
   deps: { embed?: typeof embedTexts } = {},
@@ -21,49 +36,28 @@ export async function retrieveChunks(
 ): Promise<RetrievedChunk[]> {
   if (!question.trim()) return [];
 
-  const { embedding_model } = getSettings(database);
+  const { embedding_model } = await getSettings(database);
   const embed = deps.embed ?? embedTexts;
   const [vector] = await embed([question], embedding_model);
   if (!vector || vector.length !== EMBEDDING_DIM) throw new Error("Embedding dimension mismatch");
 
-  // vec0 partition key scopes KNN to this KB — a near neighbor in another KB can't crowd out results
-  const hits = database
-    .prepare(
-      "SELECT rowid, distance FROM chunk_vecs WHERE kb_id = CAST(? AS INTEGER) AND embedding MATCH json(?) AND k = ? ORDER BY distance"
-    )
-    .all(kbId, JSON.stringify(vector), k) as { rowid: number; distance: number }[];
-  if (hits.length === 0) return [];
+  const rows = await database.chunk.findMany({
+    where: { kbId, embedding: { not: null } },
+    select: { id: true, docId: true, chunkIndex: true, text: true, embedding: true, document: { select: { name: true } } },
+  });
 
-  // rowids are internally generated chunk ids — safe to inline (guarded)
-  const ids = hits
-    .map((h) => {
-      if (!Number.isSafeInteger(h.rowid) || h.rowid < 0) throw new Error(`invalid chunk id ${h.rowid}`);
-      return String(h.rowid);
-    })
-    .join(",");
+  const scored = rows.map((row) => ({
+    row,
+    distance: cosineDistance(vector, JSON.parse(row.embedding!) as number[]),
+  }));
+  scored.sort((x, y) => x.distance - y.distance);
 
-  const rows = database
-    .prepare(
-      `SELECT c.id, c.doc_id, c.chunk_index, c.text, d.name AS document_name
-       FROM chunks c JOIN documents d ON d.id = c.doc_id
-       WHERE c.id IN (${ids})`
-    )
-    .all() as { id: number; doc_id: number; chunk_index: number; text: string; document_name: string }[];
-
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  return hits
-    .flatMap((h) => {
-      const row = byId.get(h.rowid);
-      if (!row) return [];
-      return [
-        {
-          chunkId: h.rowid,
-          documentId: row.doc_id,
-          documentName: row.document_name,
-          chunkIndex: row.chunk_index,
-          text: row.text,
-          distance: h.distance,
-        },
-      ];
-    });
+  return scored.slice(0, k).map(({ row, distance }) => ({
+    chunkId: row.id,
+    documentId: row.docId,
+    documentName: row.document.name,
+    chunkIndex: row.chunkIndex,
+    text: row.text,
+    distance,
+  }));
 }

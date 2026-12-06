@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { createDb, EMBEDDING_DIM } from "../db";
+import { afterAll, describe, expect, it } from "vitest";
+import { createDb, EMBEDDING_DIM, type Db } from "../db";
 import { createKb } from "./library.service";
 import { createDocumentRow, ingestDocument } from "./ingestion.service";
 import { answerQuestion, REFUSAL_DISTANCE, REFUSAL_TEXT } from "./chat.service";
 import { buildSystemPrompt } from "./llm.service";
 
+const dbs: Db[] = [];
 const unitAt = (axis: number) => {
   const v = Array(EMBEDDING_DIM).fill(0);
   v[axis] = 1;
@@ -12,14 +13,17 @@ const unitAt = (axis: number) => {
 };
 
 async function setupGrounded() {
-  const database = createDb(":memory:");
-  const kb = createKb(database, "KB");
-  const doc = createDocumentRow(database, kb.id, "project-a.md", "text");
+  const database = await createDb(":memory:");
+  dbs.push(database);
+  const kb = await createKb(database, "KB");
+  const doc = await createDocumentRow(database, kb.id, "project-a.md", "text");
   await ingestDocument(database, doc.id, "Project A launches on June 1st. ".repeat(100), {
     embed: async (texts) => texts.map(() => unitAt(0)),
   });
-  return database;
+  return { database, kbId: kb.id };
 }
+
+afterAll(() => Promise.all(dbs.map((d) => d.$disconnect())));
 
 function collect(generator: AsyncGenerator<any>) {
   return (async () => {
@@ -31,9 +35,7 @@ function collect(generator: AsyncGenerator<any>) {
 
 describe("chat service", () => {
   it("streams sources before deltas, then done (grounded path)", async () => {
-    const database = await setupGrounded();
-    const kb = createKb(database, "unused"); // kb list noise; use kb from setup via query below
-    const kbId = (database.prepare("SELECT id FROM kbs ORDER BY id LIMIT 1").get() as { id: number }).id;
+    const { database, kbId } = await setupGrounded();
 
     const events = await collect(
       answerQuestion(database, { kbId, message: "When does Project A launch?" }, {
@@ -52,8 +54,7 @@ describe("chat service", () => {
   });
 
   it("refuses without calling the LLM when the best match is too far (AE2)", async () => {
-    const database = await setupGrounded();
-    const kbId = (database.prepare("SELECT id FROM kbs ORDER BY id LIMIT 1").get() as { id: number }).id;
+    const { database, kbId } = await setupGrounded();
 
     let llmCalled = false;
     const events = await collect(
@@ -73,8 +74,9 @@ describe("chat service", () => {
   });
 
   it("refuses immediately for a KB with zero documents", async () => {
-    const database = createDb(":memory:");
-    const kb = createKb(database, "Empty");
+    const database = await createDb(":memory:");
+    dbs.push(database);
+    const kb = await createKb(database, "Empty");
     let llmCalled = false;
     const events = await collect(
       answerQuestion(database, { kbId: kb.id, message: "anything" }, {
@@ -90,8 +92,7 @@ describe("chat service", () => {
   });
 
   it("ends with an error event when the LLM stream throws mid-flight", async () => {
-    const database = await setupGrounded();
-    const kbId = (database.prepare("SELECT id FROM kbs ORDER BY id LIMIT 1").get() as { id: number }).id;
+    const { database, kbId } = await setupGrounded();
     const events = await collect(
       answerQuestion(database, { kbId, message: "When does Project A launch?" }, {
         embed: async () => [unitAt(0)],
@@ -107,11 +108,12 @@ describe("chat service", () => {
   });
 
   it("includes custom instructions and the selected model from settings", async () => {
-    const database = await setupGrounded();
-    const kbId = (database.prepare("SELECT id FROM kbs ORDER BY id LIMIT 1").get() as { id: number }).id;
-    database
-      .prepare("UPDATE settings SET custom_instructions = ?, chat_model = ? WHERE id = 1")
-      .run("Answer in bullet points", "qwen2.5:7b");
+    const { database, kbId } = await setupGrounded();
+    await database.setting.upsert({
+      where: { id: 1 },
+      update: { customInstructions: "Answer in bullet points", chatModel: "qwen2.5:7b" },
+      create: { customInstructions: "Answer in bullet points", chatModel: "qwen2.5:7b" },
+    });
 
     let capturedSystem = "";
     let capturedModel = "";

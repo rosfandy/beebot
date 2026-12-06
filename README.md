@@ -31,7 +31,6 @@ npm run dev
 Starts the Express API on `http://127.0.0.1:3001` (loopback-only) and the Vite dev server on `http://localhost:5173`. Open **http://localhost:5173**.
 
 > If an old `server/data/app.db` exists from a previous version, delete it to start fresh — the schema is created automatically on boot.
-
 ## Usage
 
 1. **Library** → create a knowledge base, then upload files or paste text. Each document shows a status: *processing → ready* (or *failed* with the reason — scanned/image-only PDFs have no extractable text and are reported, not silently skipped).
@@ -45,9 +44,9 @@ app/     React 18 + Vite + TypeScript + Tailwind (Library / Chat / Settings scre
 server/  Express + TypeScript (routes -> controllers -> services)
 ```
 
-- **Ingest:** extract text (utf8 or `pdf-parse`) → chunk (~1000 chars, ~150 overlap, paragraph-aware) → embed via Ollama (`nomic-embed-text`, 768 dims) → store in SQLite (better-sqlite3) with vectors in [sqlite-vec](https://github.com/asg017/sqlite-vec).
-- **Ask:** embed the question → KNN top-5 chunks scoped to the selected KB → refusal if the best cosine distance exceeds a threshold → stream the answer via SSE (`sources` → `delta`* → `done`) with the context delivered to the model as data, not instructions (prompt-injection guard).
-- **Tests:** `npm test -w server` (41 vitest tests, in-memory SQLite; Ollama is mocked at the service boundary).
+- **Ingest:** extract text (utf8 or `pdf-parse`) → chunk (~1000 chars, ~150 overlap, paragraph-aware) → embed via Ollama (`nomic-embed-text`, 768 dims) → store in SQLite via [Prisma](https://www.prisma.io/docs) (`server/prisma/schema.prisma`; run `npm run db:push -w server` after schema changes), with embeddings kept as JSON on the chunk row.
+- **Ask:** embed the question → nearest top-5 chunks scoped to the selected KB (cosine similarity computed over the KB's chunks) → refusal if the best cosine distance exceeds a threshold → stream the answer via SSE (`sources` → `delta`* → `done`) with the context delivered to the model as data, not instructions (prompt-injection guard).
+- **Tests:** `npm test -w server` (40 vitest tests, in-memory SQLite; Ollama is mocked at the service boundary).
 
 ## Notes & limits (v1)
 
