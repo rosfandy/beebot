@@ -36,7 +36,7 @@ Starts the Express API on `http://127.0.0.1:3001` (loopback-only) and the Vite d
 
 1. **Library** → create a knowledge base, then upload files or paste text. Each document shows a status: *processing → ready* (or *failed* with the reason — scanned/image-only PDFs have no extractable text and are reported, not silently skipped).
 2. **Chat** → pick a knowledge base, ask a question. Answers stream token-by-token with their sources (document + chunk). Off-topic questions get *"I don't know"* — the bot never asserts anything beyond the selected KB.
-3. **Settings** → custom instructions (tone/formatting, applied to every answer) and chat model selection among your locally installed Ollama models.
+3. **Settings** → choose a chat provider (OpenAI-compatible — OpenAI, Ollama, OpenRouter, Groq… — or Claude/Anthropic-compatible), set its URL, API key and model, plus custom instructions (tone/formatting, applied to every answer). The API key is stored locally in your SQLite database. Document embeddings always run locally via Ollama, so your document content never leaves the machine; only your question and the retrieved text chunks go to the chat provider.
 
 ## Architecture
 

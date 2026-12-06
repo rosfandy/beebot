@@ -46,7 +46,7 @@ export async function* answerQuestion(
     yield { event: "sources", data: toSources(chunks) };
 
     const system = buildSystemPrompt(settings.custom_instructions, chunks);
-    for await (const delta of stream(settings.chat_model, system, input.message)) {
+    for await (const delta of stream(settings, system, input.message)) {
       yield { event: "delta", data: delta };
     }
     yield { event: "done", data: null };

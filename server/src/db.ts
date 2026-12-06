@@ -56,10 +56,20 @@ export function initSchema(db: Database.Database) {
       id INTEGER PRIMARY KEY CHECK (id = 1),
       custom_instructions TEXT NOT NULL DEFAULT '',
       chat_model TEXT NOT NULL DEFAULT 'llama3.2',
+      provider_type TEXT NOT NULL DEFAULT 'openai-compatible' CHECK (provider_type IN ('openai-compatible','anthropic')),
+      base_url TEXT NOT NULL DEFAULT 'http://localhost:11434/v1',
+      api_key TEXT NOT NULL DEFAULT '',
       embedding_model TEXT NOT NULL DEFAULT 'nomic-embed-text'
     );
     INSERT OR IGNORE INTO settings (id) VALUES (1);
   `);
+  // migrations for DBs created before provider fields existed
+  const settingCols = (db.prepare("PRAGMA table_info(settings)").all() as { name: string }[]).map((c) => c.name);
+  if (settingCols.length > 0 && !settingCols.includes("provider_type")) {
+    db.exec("ALTER TABLE settings ADD COLUMN provider_type TEXT NOT NULL DEFAULT 'openai-compatible'");
+    db.exec("ALTER TABLE settings ADD COLUMN base_url TEXT NOT NULL DEFAULT 'http://localhost:11434/v1'");
+    db.exec("ALTER TABLE settings ADD COLUMN api_key TEXT NOT NULL DEFAULT ''");
+  }
   // no detached work survives a restart — anything stuck in processing is orphaned
   db.exec("UPDATE documents SET status = 'failed', error = 'Interrupted by server restart' WHERE status = 'processing'");
 }

@@ -118,8 +118,8 @@ describe("chat service", () => {
     await collect(
       answerQuestion(database, { kbId, message: "When does Project A launch?" }, {
         embed: async () => [unitAt(0)],
-        stream: async function* (model, system) {
-          capturedModel = model;
+        stream: async function* (settings, system) {
+          capturedModel = settings.chat_model;
           capturedSystem = system;
           yield "ok";
         },

@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.115",
     "@ai-sdk/openai-compatible": "^3.0.100",
     "ai": "^7.1.1",
     "better-sqlite3": "^13.2.0",
