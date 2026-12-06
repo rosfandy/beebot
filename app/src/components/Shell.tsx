@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Screen } from "../types";
 
@@ -16,10 +16,25 @@ export default function Shell({
 }: {
   screen: Screen;
   onNavigate: (s: Screen) => void;
-  sidebar?: ReactNode;
+  sidebar?: (query: string) => ReactNode;
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // ⌘K / Ctrl+K focuses the search box, like the hint says
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCollapsed(false);
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <div className="h-screen w-full bg-[#f8fafc] flex flex-col overflow-hidden relative font-sans">
@@ -53,7 +68,14 @@ export default function Shell({
                 <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
                   <i className="fa-solid fa-magnifying-glass text-xs"></i>
                 </span>
-                <input className="w-full bg-slate-50 border border-slate-200/80 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all" placeholder="Search..." type="text" />
+                <input
+                  ref={searchRef}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200/80 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                  placeholder="Search sessions..."
+                  type="text"
+                />
                 <span className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400 text-xs">⌘K</span>
               </div>
             )}
@@ -77,7 +99,7 @@ export default function Shell({
             </nav>
 
             {!collapsed && sidebar && (
-              <div className="mt-6 pt-4 border-t border-slate-100 flex-1 min-h-0 flex flex-col">{sidebar}</div>
+              <div className="mt-6 pt-4 border-t border-slate-100 flex-1 min-h-0 flex flex-col">{sidebar(query)}</div>
             )}
           </div>
 

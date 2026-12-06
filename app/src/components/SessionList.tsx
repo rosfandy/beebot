@@ -3,20 +3,30 @@ import type { Session } from "../types";
 // ChatGPT-style session list under the sidebar nav
 export default function SessionList({
   sessions,
+  query,
   activeId,
   onSelect,
   onDelete,
 }: {
   sessions: Session[];
+  query: string;
   activeId: number | null;
   onSelect: (id: number) => void;
   onDelete: (id: number) => void;
 }) {
+  const needle = query.trim().toLowerCase();
+  const visible = needle ? sessions.filter((s) => s.title.toLowerCase().includes(needle)) : sessions;
+
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide px-3 mb-2">Sessions</span>
+      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide px-3 mb-2">
+        {needle ? `Results (${visible.length})` : "Sessions"}
+      </span>
       <div className="flex-1 overflow-y-auto space-y-0.5 pr-1">
-        {sessions.map((s) => (
+        {visible.length === 0 && (
+          <p className="px-3 py-2 text-[10px] text-slate-400">{needle ? "No sessions match." : "No sessions yet."}</p>
+        )}
+        {visible.map((s) => (
           <div
             key={s.id}
             className={`group flex items-center rounded-xl text-xs transition-colors ${

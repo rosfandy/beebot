@@ -17,8 +17,7 @@ function screenForPath(path: string): Screen {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(() => screenForPath(window.location.pathname));
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [screen, setScreen] = useState<Screen>(() => screenForPath(window.location.pathname));  const [sessions, setSessions] = useState<Session[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
 
   const navigate = (s: Screen) => {
@@ -54,14 +53,15 @@ export default function App() {
     <Shell
       screen={screen}
       onNavigate={navigate}
-      sidebar={
+      sidebar={(query) => (
         <SessionList
           sessions={sessions}
+          query={query}
           activeId={activeSessionId}
           onSelect={selectSession}
           onDelete={deleteSession}
         />
-      }
+      )}
     >
       {screen === "chat" && (
         <Chat
