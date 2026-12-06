@@ -53,6 +53,9 @@ model Setting {
   baseUrl            String @default("http://localhost:11434/v1") @map("base_url")
   apiKey             String @default("") @map("api_key")
   embeddingModel     String @default("nomic-embed-text") @map("embedding_model")
+  mediaUrl           String @default("") @map("media_url")
+  mediaApiKey        String @default("") @map("media_api_key")
+  mediaField         String @default("file") @map("media_field")
 
   @@map("settings")
 }

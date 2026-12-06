@@ -5,9 +5,13 @@ A local-first chatbot that answers questions **only from your own documents**. B
 ## Prerequisites
 
 - **Node.js 20+**
-- **[Ollama](https://ollama.com)** running locally (`ollama serve` or the desktop app)
+- **[Ollama](https://ollama.com)** running locally — either install it (`ollama serve` or the desktop app), or run it via the provided Docker Compose:
 
-Pull a chat model and an embedding model:
+```bash
+docker compose up -d          # starts Ollama on localhost:11434 and pulls the models
+```
+
+Native install — pull a chat model and an embedding model yourself:
 
 ```bash
 ollama pull llama3.2
@@ -20,7 +24,7 @@ ollama pull nomic-embed-text
 npm install
 ```
 
-Optional: copy `.env.example` to `.env` and configure a third-party media upload service (`MEDIA_UPLOAD_URL`, Cloudinary-compatible) or a custom Ollama URL (`OLLAMA_BASE_URL`). Both are optional — with no `.env`, files never leave your machine and Ollama is expected on `localhost:11434`.
+No `.env` needed for local mode: Ollama is expected on `localhost:11434` and uploaded files never leave your machine. Media upload to a third-party provider (Cloudinary, Openinary, …) is configured in the app's **Settings** screen (URL + API key + multipart field name).
 
 ## Run
 
@@ -35,7 +39,7 @@ Starts the Express API on `http://127.0.0.1:3001` (loopback-only) and the Vite d
 
 1. **Library** → create a knowledge base, then upload files or paste text. Each document shows a status: *processing → ready* (or *failed* with the reason — scanned/image-only PDFs have no extractable text and are reported, not silently skipped).
 2. **Chat** → pick a knowledge base, ask a question. Answers stream token-by-token with their sources (document + chunk). Off-topic questions get *"I don't know"* — the bot never asserts anything beyond the selected KB.
-3. **Settings** → choose a chat provider (OpenAI-compatible — OpenAI, Ollama, OpenRouter, Groq… — or Claude/Anthropic-compatible), set its URL, API key and model, plus custom instructions (tone/formatting, applied to every answer). The API key is stored locally in your SQLite database. Document embeddings always run locally via Ollama, so your document content never leaves the machine; only your question and the retrieved text chunks go to the chat provider.
+3. **Settings** → choose a chat provider (OpenAI-compatible — OpenAI, Ollama, OpenRouter, Groq… — or Claude/Anthropic-compatible), set its URL, API key and model, plus custom instructions (tone/formatting, applied to every answer). API keys are stored locally in your SQLite database. The same screen has an optional **Media upload** config (URL + API key + multipart field name) that works with any provider accepting a multipart POST and returning a URL — Cloudinary, Openinary, etc. Leave it empty to keep uploads fully local. Document embeddings always run locally via Ollama, so your document content never leaves the machine; only your question and the retrieved text chunks go to the chat provider.
 
 ## Architecture
 

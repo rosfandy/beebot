@@ -9,7 +9,8 @@ import {
   listKbs as listKbsSvc,
 } from "../services/library.service";
 import { createDocumentRow, ingestDocument, ingestFile } from "../services/ingestion.service";
-import { uploadMedia } from "../services/media.service";
+import { uploadMedia, type MediaConfig } from "../services/media.service";
+import { getSettings } from "../services/settings.service";
 
 function sendError(res: Response, err: unknown) {
   const message = err instanceof Error ? err.message : "Unexpected error";
@@ -84,7 +85,9 @@ export async function createDocumentFromFile(req: Request, res: Response) {
     }
     let sourceUrl: string | null = null;
     try {
-      sourceUrl = await uploadMedia(file.buffer, file.originalname, file.mimetype);
+      const s = await getSettings(db);
+      const media: MediaConfig = { url: s.media_url, apiKey: s.media_api_key, field: s.media_field };
+      sourceUrl = await uploadMedia(file.buffer, file.originalname, file.mimetype, media);
     } catch (err) {
       // third-party upload configured but failed — surface it, never a silent gap (R3)
       return res.status(400).json({ error: err instanceof Error ? err.message : "Media upload failed" });

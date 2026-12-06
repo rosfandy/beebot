@@ -10,6 +10,9 @@ export interface Settings {
   base_url: string;
   api_key: string;
   embedding_model: string;
+  media_url: string;
+  media_api_key: string;
+  media_field: string;
 }
 
 const PROVIDERS: ProviderType[] = ["openai-compatible", "anthropic"];
@@ -22,6 +25,9 @@ function toSettings(row: Setting): Settings {
     base_url: row.baseUrl,
     api_key: row.apiKey,
     embedding_model: row.embeddingModel,
+    media_url: row.mediaUrl,
+    media_api_key: row.mediaApiKey,
+    media_field: row.mediaField,
   };
 }
 
@@ -41,6 +47,10 @@ export async function updateSettings(database: Db, patch: Partial<Settings>): Pr
   if (!/^https?:\/\//.test(base_url)) {
     throw new Error("Provider URL must start with http:// or https://");
   }
+  const media_url = (patch.media_url ?? current.media_url).trim();
+  if (media_url && !/^https?:\/\//.test(media_url)) {
+    throw new Error("Media upload URL must start with http:// or https://");
+  }
 
   const next: Settings = {
     custom_instructions: patch.custom_instructions ?? current.custom_instructions,
@@ -49,6 +59,9 @@ export async function updateSettings(database: Db, patch: Partial<Settings>): Pr
     base_url,
     api_key: patch.api_key ?? current.api_key,
     embedding_model: current.embedding_model, // read-only: embeddings always run locally via Ollama
+    media_url, // empty = local mode: uploads stay on the machine
+    media_api_key: patch.media_api_key ?? current.media_api_key,
+    media_field: (patch.media_field ?? current.media_field).trim() || current.media_field,
   };
   await database.setting.update({
     where: { id: 1 },
@@ -59,6 +72,9 @@ export async function updateSettings(database: Db, patch: Partial<Settings>): Pr
       baseUrl: next.base_url,
       apiKey: next.api_key,
       embeddingModel: next.embedding_model,
+      mediaUrl: next.media_url,
+      mediaApiKey: next.media_api_key,
+      mediaField: next.media_field,
     },
   });
   return next;

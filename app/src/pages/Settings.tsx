@@ -8,6 +8,9 @@ interface Settings {
   base_url: string;
   api_key: string;
   embedding_model: string;
+  media_url: string;
+  media_api_key: string;
+  media_field: string;
 }
 
 const DEFAULTS: Settings = {
@@ -17,6 +20,9 @@ const DEFAULTS: Settings = {
   base_url: "http://localhost:11434/v1",
   api_key: "",
   embedding_model: "nomic-embed-text",
+  media_url: "",
+  media_api_key: "",
+  media_field: "file",
 };
 
 const input =
@@ -51,6 +57,9 @@ export default function Settings() {
           provider_type: settings.provider_type,
           base_url: settings.base_url,
           api_key: settings.api_key,
+          media_url: settings.media_url,
+          media_api_key: settings.media_api_key,
+          media_field: settings.media_field,
         }),
       });
       setSettings(updated);
@@ -148,6 +157,47 @@ export default function Settings() {
               value={settings.chat_model}
               onChange={(e) => setSettings({ ...settings, chat_model: e.target.value })}
               placeholder={settings.provider_type === "anthropic" ? "claude-sonnet-4-5" : "gpt-4o-mini / llama3.2"}
+              className={input}
+            />
+          </div>
+        </div>
+
+        {/* Media upload */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3">
+          <label className="text-xs font-semibold text-slate-700">Media upload (optional)</label>
+          <p className="text-[10px] text-slate-400 -mt-1">
+            Any provider that accepts a multipart POST and returns a URL — Cloudinary, Openinary, S3 proxies, etc.
+            Leave empty to keep uploads fully local (files never leave this machine).
+          </p>
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-medium text-slate-500">Upload URL</label>
+            <input
+              value={settings.media_url}
+              onChange={(e) => setSettings({ ...settings, media_url: e.target.value })}
+              placeholder="https://cdn.openinary.dev/upload or https://api.cloudinary.com/v1_1/&lt;cloud&gt;/auto/upload"
+              className={input}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-medium text-slate-500">
+              API key <span className="text-slate-400">(sent as Authorization: Bearer; empty = none)</span>
+            </label>
+            <input
+              type="password"
+              value={settings.media_api_key}
+              onChange={(e) => setSettings({ ...settings, media_api_key: e.target.value })}
+              placeholder="provider API key"
+              className={input}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-medium text-slate-500">
+              Multipart field name <span className="text-slate-400">(Cloudinary: file · Openinary: files)</span>
+            </label>
+            <input
+              value={settings.media_field}
+              onChange={(e) => setSettings({ ...settings, media_field: e.target.value })}
+              placeholder="file"
               className={input}
             />
           </div>

@@ -20,6 +20,9 @@ describe("settings service", () => {
       base_url: "http://localhost:11434/v1",
       api_key: "",
       embedding_model: "nomic-embed-text",
+      media_url: "",
+      media_api_key: "",
+      media_field: "file",
     });
   });
 
@@ -49,6 +52,16 @@ describe("settings service", () => {
   it("rejects a base URL without a scheme", async () => {
     const database = await setup();
     await expect(updateSettings(database, { base_url: "api.openai.com/v1" })).rejects.toThrow(/must start with/);
+  });
+
+  it("rejects a media URL without a scheme but accepts an empty one", async () => {
+    const database = await setup();
+    await expect(updateSettings(database, { media_url: "cdn.openinary.dev/upload" })).rejects.toThrow(/must start with/);
+    await updateSettings(database, { media_url: "", media_api_key: "k", media_field: "files" });
+    const s = await getSettings(database);
+    expect(s.media_url).toBe("");
+    expect(s.media_api_key).toBe("k");
+    expect(s.media_field).toBe("files");
   });
 
   it("does not change the embedding model", async () => {

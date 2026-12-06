@@ -47,7 +47,10 @@ const DDL = `
     provider_type TEXT NOT NULL DEFAULT 'openai-compatible',
     base_url TEXT NOT NULL DEFAULT 'http://localhost:11434/v1',
     api_key TEXT NOT NULL DEFAULT '',
-    embedding_model TEXT NOT NULL DEFAULT 'nomic-embed-text'
+    embedding_model TEXT NOT NULL DEFAULT 'nomic-embed-text',
+    media_url TEXT NOT NULL DEFAULT '',
+    media_api_key TEXT NOT NULL DEFAULT '',
+    media_field TEXT NOT NULL DEFAULT 'file'
   );
   INSERT OR IGNORE INTO settings (id) VALUES (1);
   CREATE INDEX IF NOT EXISTS documents_kb_id_idx ON documents (kb_id);
@@ -59,6 +62,15 @@ export async function createDb(path: string): Promise<Db> {
   const client = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: path }) });
   for (const stmt of DDL.split(";").map((s) => s.trim()).filter(Boolean)) {
     await client.$executeRawUnsafe(stmt);
+  }
+  // column migrations for DBs created before media fields existed
+  const settingCols = (await client.$queryRawUnsafe<{ name: string }[]>("SELECT name FROM pragma_table_info('settings')")).map((c) => c.name);
+  for (const [name, ddl] of [
+    ["media_url", "ALTER TABLE settings ADD COLUMN media_url TEXT NOT NULL DEFAULT ''"],
+    ["media_api_key", "ALTER TABLE settings ADD COLUMN media_api_key TEXT NOT NULL DEFAULT ''"],
+    ["media_field", "ALTER TABLE settings ADD COLUMN media_field TEXT NOT NULL DEFAULT 'file'"],
+  ] as const) {
+    if (settingCols.length > 0 && !settingCols.includes(name)) await client.$executeRawUnsafe(ddl);
   }
   return client;
 }

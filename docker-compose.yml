@@ -1,0 +1,25 @@
+# Local infra for the RAG chatbot (the app itself still runs on the host with npm run dev).
+# - ollama: local embeddings + local chat model. The server reaches it via
+#   http://localhost:11434, which is already the default in Settings.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: local-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+  # One-shot: pulls the models, then exits. Re-running is harmless (idempotent).
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_HOST: http://local-ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull nomic-embed-text && ollama pull llama3.2"]
+    restart: "no"
+
+volumes:
+  ollama-data:

@@ -1,31 +1,47 @@
-// Uploads files to a third-party media service when MEDIA_UPLOAD_URL is set.
-// Unset = local mode: files stay in memory and nothing leaves the machine.
-// Response parsing is Cloudinary-compatible (secure_url) with a plain {url} fallback.
+// Uploads files to any media provider that accepts a multipart POST and returns
+// a URL (Cloudinary {secure_url}, Openinary {files:[{url}]}, or a plain-text URL).
+// Configured per-provider in Settings; unset URL = local mode (nothing leaves the machine).
 
-export function getMediaUploadUrl(): string | undefined {
-  const url = process.env.MEDIA_UPLOAD_URL?.trim();
-  return url || undefined;
+export interface MediaConfig {
+  url: string;
+  apiKey: string;
+  field: string;
+}
+
+function absolutize(url: string, base: string): string {
+  // providers like Openinary return root-relative delivery paths ("/t/photo.jpg")
+  return /^https?:\/\//.test(url) ? url : new URL(url, base).toString();
 }
 
 export async function uploadMedia(
   buffer: Buffer,
   filename: string,
-  mimetype: string
+  mimetype: string,
+  media: MediaConfig
 ): Promise<string | null> {
-  const base = getMediaUploadUrl();
+  const base = media.url.trim();
   if (!base) return null;
 
   const form = new FormData();
-  form.append("file", new Blob([new Uint8Array(buffer)], { type: mimetype }), filename);
+  form.append(media.field.trim() || "file", new Blob([new Uint8Array(buffer)], { type: mimetype }), filename);
 
-  const res = await fetch(base, { method: "POST", body: form });
+  const res = await fetch(base, {
+    method: "POST",
+    body: form,
+    ...(media.apiKey.trim() ? { headers: { Authorization: `Bearer ${media.apiKey.trim()}` } } : {}),
+  });
   if (!res.ok) throw new Error(`Media upload failed (${res.status} from media service)`);
 
   const text = await res.text();
   try {
-    const body = JSON.parse(text) as { secure_url?: string; url?: string; data?: { url?: string } };
-    const url = body.secure_url ?? body.url ?? body.data?.url;
-    if (url) return url;
+    const body = JSON.parse(text) as {
+      secure_url?: string;
+      url?: string;
+      data?: { url?: string };
+      files?: { url?: string }[];
+    };
+    const raw = body.secure_url ?? body.url ?? body.data?.url ?? body.files?.[0]?.url;
+    if (raw) return absolutize(raw, base);
   } catch {
     // not JSON — maybe the service returned the URL as plain text
   }
