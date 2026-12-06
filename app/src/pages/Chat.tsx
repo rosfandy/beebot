@@ -155,21 +155,6 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
                       <span>{m.error}</span>
                     </div>
                   )}
-                  {m.sources && m.sources.length > 0 && (
-                    <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
-                      {m.sources.map((s, j) => (
-                        <span
-                          key={j}
-                          className="inline-flex items-center space-x-1 bg-indigo-50 text-indigo-600 rounded-lg px-2 py-1 text-[10px] font-medium"
-                        >
-                          <i className="fa-solid fa-file-lines text-[9px]"></i>
-                          <span>
-                            {s.document} · chunk {s.chunk}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
             ))}
