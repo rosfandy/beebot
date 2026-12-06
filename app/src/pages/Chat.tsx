@@ -113,7 +113,7 @@ export default function Chat({
             <select
               value={kbId ?? ""}
               onChange={(e) => setKbId(e.target.value ? Number(e.target.value) : null)}
-              className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none focus:ring-0 focus:border-transparent cursor-pointer [&:focus]:shadow-none"
             >
               <option value="" disabled>
                 Choose a knowledge base…
