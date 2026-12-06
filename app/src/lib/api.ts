@@ -8,20 +8,26 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
 }
 
 export interface StreamHandlers {
+  onSession: (id: number) => void;
   onSources: (sources: { document: string; chunk: number }[]) => void;
   onDelta: (text: string) => void;
   onDone: () => void;
   onError: (message: string) => void;
 }
 
-// Reads the custom SSE contract: event: sources|delta|done|error
-export async function streamChat(kbId: number, message: string, handlers: StreamHandlers): Promise<void> {
+// Reads the custom SSE contract: event: session|sources|delta|done|error
+export async function streamChat(
+  kbId: number,
+  message: string,
+  sessionId: number | null,
+  handlers: StreamHandlers
+): Promise<void> {
   let res: Response;
   try {
     res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kbId, message }),
+      body: JSON.stringify({ kbId, message, sessionId }),
     });
   } catch (err) {
     handlers.onError(err instanceof Error ? err.message : "Could not reach the server");
@@ -48,7 +54,8 @@ export async function streamChat(kbId: number, message: string, handlers: Stream
     if (!data) return;
     try {
       const parsed = JSON.parse(data);
-      if (event === "sources") handlers.onSources(parsed);
+      if (event === "session") handlers.onSession(parsed.id);
+      else if (event === "sources") handlers.onSources(parsed);
       else if (event === "delta") handlers.onDelta(parsed);
       else if (event === "done") handlers.onDone();
       else if (event === "error") handlers.onError(String(parsed));

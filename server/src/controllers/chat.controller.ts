@@ -3,7 +3,7 @@ import { db } from "../db";
 import { answerQuestion } from "../services/chat.service";
 
 export async function sendMessage(req: Request, res: Response): Promise<void> {
-  const { kbId, message } = req.body ?? {};
+  const { kbId, message, sessionId } = req.body ?? {};
   if (!kbId || typeof message !== "string" || !message.trim()) {
     res.status(400).json({ error: "kbId and message are required" });
     return;
@@ -16,7 +16,11 @@ export async function sendMessage(req: Request, res: Response): Promise<void> {
   });
 
   try {
-    for await (const evt of answerQuestion(db, { kbId: Number(kbId), message })) {
+    for await (const evt of answerQuestion(db, {
+      kbId: Number(kbId),
+      message,
+      sessionId: sessionId ? Number(sessionId) : null,
+    })) {
       if (res.destroyed) break; // client went away — stop generating
       res.write(`event: ${evt.event}\ndata: ${JSON.stringify(evt.data)}\n\n`);
     }

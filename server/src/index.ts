@@ -9,6 +9,7 @@ try {
 import healthRoutes from "./routes/health.routes";
 import chatRoutes from "./routes/chat.routes";
 import libraryRoutes, { documentsRouter } from "./routes/library.routes";
+import sessionRoutes from "./routes/session.routes";
 import settingsRoutes from "./routes/settings.routes";
 import { db, sweepStaleProcessing } from "./db";
 
@@ -19,6 +20,7 @@ app.use("/api/health", healthRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/kbs", libraryRoutes);
 app.use("/api/documents", documentsRouter);
+app.use("/api/sessions", sessionRoutes);
 app.use("/api/settings", settingsRoutes);
 
 // Boot sweep: documents stuck in `processing` from a crashed run can never finish

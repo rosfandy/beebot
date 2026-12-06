@@ -10,10 +10,12 @@ const NAV: { icon: string; label: string; screen: Screen }[] = [
 export default function Shell({
   screen,
   onNavigate,
+  sidebar,
   children,
 }: {
   screen: Screen;
   onNavigate: (s: Screen) => void;
+  sidebar?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -52,6 +54,10 @@ export default function Shell({
                 </button>
               ))}
             </nav>
+
+            {sidebar && (
+              <div className="mt-6 pt-4 border-t border-slate-100 flex-1 min-h-0 flex flex-col">{sidebar}</div>
+            )}
           </div>
 
           <div className="p-4 border-t border-slate-100 bg-white">

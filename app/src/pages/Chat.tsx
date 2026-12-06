@@ -7,7 +7,15 @@ import type { Kb, Message } from "../types";
 
 gsap.registerPlugin(useGSAP);
 
-export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) {
+export default function Chat({
+  onGoToLibrary,
+  sessionId,
+  onSessionChange,
+}: {
+  onGoToLibrary?: () => void;
+  sessionId: number | null;
+  onSessionChange: (id: number | null) => void;
+}) {
   const [kbs, setKbs] = useState<Kb[]>([]);
   const [kbId, setKbId] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -15,6 +23,8 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
   const [streaming, setStreaming] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const orbRef = useRef<HTMLDivElement>(null);
+  // the session created by the in-flight send — don't reload the transcript over it
+  const skipLoadRef = useRef<number | null>(null);
 
   // GPT-style idle orb: glow + core breathe in and out of phase, highlight drifts
   useGSAP(
@@ -39,6 +49,24 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Switching sessions: load the persisted transcript (or clear for a fresh chat)
+  useEffect(() => {
+    if (sessionId === null) {
+      setMessages([]);
+      return;
+    }
+    if (skipLoadRef.current === sessionId) {
+      skipLoadRef.current = null;
+      return;
+    }
+    fetchJson<{ kb_id: number | null; messages: Message[] }>(`/api/sessions/${sessionId}/messages`)
+      .then((data) => {
+        setMessages(data.messages);
+        if (data.kb_id) setKbId(data.kb_id);
+      })
+      .catch(() => setMessages([]));
+  }, [sessionId]);
+
   async function send() {
     const text = input.trim();
     if (!text || !kbId || streaming) return;
@@ -55,7 +83,13 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
         return next;
       });
 
-    await streamChat(kbId, text, {
+    await streamChat(kbId, text, sessionId, {
+      onSession: (id) => {
+        if (id !== sessionId) {
+          skipLoadRef.current = id;
+          onSessionChange(id);
+        }
+      },
       onSources: (sources) => patchAssistant((m) => ({ ...m, sources })),
       onDelta: (delta) => patchAssistant((m) => ({ ...m, content: m.content + delta })),
       onDone: () => setStreaming(false),
@@ -102,6 +136,7 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
           onClick={() => {
             setMessages([]);
             setInput("");
+            onSessionChange(null);
           }}
           className="flex items-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-medium shadow-sm shadow-slate-900/10 transition-all"
         >

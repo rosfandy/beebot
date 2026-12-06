@@ -59,3 +59,25 @@ model Setting {
 
   @@map("settings")
 }
+
+model ChatSession {
+  id        Int           @id @default(autoincrement())
+  title     String
+  kbId      Int?          @map("kb_id")
+  createdAt DateTime      @default(now()) @map("created_at")
+  messages  ChatMessage[]
+
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id        Int         @id @default(autoincrement())
+  sessionId Int         @map("session_id")
+  role      String
+  content   String
+  createdAt DateTime    @default(now()) @map("created_at")
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("chat_messages")
+}

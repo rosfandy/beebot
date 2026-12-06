@@ -23,6 +23,13 @@ export interface Source {
   chunk: number;
 }
 
+export interface Session {
+  id: number;
+  title: string;
+  kb_id: number | null;
+  created_at: string;
+}
+
 export interface Message {
   role: "user" | "assistant";
   content: string;

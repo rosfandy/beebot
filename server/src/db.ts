@@ -55,9 +55,24 @@ const DDL = `
   INSERT OR IGNORE INTO settings (id) VALUES (1);
   -- one-time fix: existing rows pointed at localhost, which can hit a squatter on [::]:11434
   UPDATE settings SET base_url = 'http://127.0.0.1:11434/v1' WHERE base_url = 'http://localhost:11434/v1';
+  CREATE TABLE IF NOT EXISTS chat_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    kb_id INTEGER,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chat_messages_session_id_fkey FOREIGN KEY (session_id) REFERENCES chat_sessions (id) ON DELETE CASCADE ON UPDATE CASCADE
+  );
   CREATE INDEX IF NOT EXISTS documents_kb_id_idx ON documents (kb_id);
   CREATE INDEX IF NOT EXISTS chunks_kb_id_idx ON chunks (kb_id);
   CREATE INDEX IF NOT EXISTS chunks_doc_id_idx ON chunks (doc_id);
+  CREATE INDEX IF NOT EXISTS chat_messages_session_id_idx ON chat_messages (session_id);
 `;
 
 export async function createDb(path: string): Promise<Db> {

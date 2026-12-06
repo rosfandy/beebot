@@ -1,6 +1,7 @@
 import type { Db } from "../db";
 import { buildSystemPrompt, streamAnswer } from "./llm.service";
 import { retrieveChunks, type RetrievedChunk } from "./retrieval.service";
+import { addMessage, createSession } from "./session.service";
 import { getSettings } from "./settings.service";
 
 export interface Source {
@@ -9,6 +10,7 @@ export interface Source {
 }
 
 export type ChatEvent =
+  | { event: "session"; data: { id: number } }
   | { event: "sources"; data: Source[] }
   | { event: "delta"; data: string }
   | { event: "done"; data: null }
@@ -21,7 +23,7 @@ export const REFUSAL_TEXT =
 
 export async function* answerQuestion(
   database: Db,
-  input: { kbId: number; message: string },
+  input: { kbId: number; message: string; sessionId?: number | null },
   deps: {
     embed?: typeof import("./embedding.service").embedTexts;
     retrieve?: typeof retrieveChunks;
@@ -32,6 +34,12 @@ export async function* answerQuestion(
   const stream = deps.stream ?? streamAnswer;
 
   try {
+    // Session: reuse or create lazily on the first message; both turns are persisted
+    const sessionId =
+      input.sessionId ?? (await createSession(database, input.kbId, input.message)).id;
+    yield { event: "session", data: { id: sessionId } };
+    await addMessage(database, sessionId, "user", input.message);
+
     const settings = await getSettings(database);
     const chunks = await retrieve(database, input.kbId, input.message, { embed: deps.embed });
 
@@ -40,16 +48,20 @@ export async function* answerQuestion(
       yield { event: "sources", data: [] };
       yield { event: "delta", data: REFUSAL_TEXT };
       yield { event: "done", data: null };
+      await addMessage(database, sessionId, "assistant", REFUSAL_TEXT);
       return;
     }
 
     yield { event: "sources", data: toSources(chunks) };
 
     const system = buildSystemPrompt(settings.custom_instructions, chunks);
+    let reply = "";
     for await (const delta of stream(settings, system, input.message)) {
+      reply += delta;
       yield { event: "delta", data: delta };
     }
     yield { event: "done", data: null };
+    await addMessage(database, sessionId, "assistant", reply);
   } catch (err) {
     yield { event: "error", data: err instanceof Error ? err.message : "Chat failed" };
   }
