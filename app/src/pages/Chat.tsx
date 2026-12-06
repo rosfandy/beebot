@@ -1,6 +1,10 @@
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { fetchJson, streamChat } from "../lib/api";
 import type { Kb, Message } from "../types";
+
+gsap.registerPlugin(useGSAP);
 
 export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) {
   const [kbs, setKbs] = useState<Kb[]>([]);
@@ -9,6 +13,22 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const orbRef = useRef<HTMLDivElement>(null);
+
+  // GPT-style idle orb: glow + core breathe in and out of phase, highlight drifts
+  useGSAP(
+    () => {
+      gsap
+        .timeline({ repeat: -1, yoyo: true, defaults: { ease: "sine.inOut" } })
+        .to(".orb-glow", { opacity: 1, scale: 1.2, duration: 2.2 }, 0)
+        .to(".orb-core", { scale: 1.08, duration: 1.8 }, 0)
+        .to(".orb-shine", { x: 5, y: 2, rotation: -6, duration: 2.2 }, 0)
+        .to(".orb-core", { scale: 1, duration: 1.8 }, 1.8)
+        .to(".orb-glow", { opacity: 0.55, scale: 1, duration: 2.2 }, 2.2)
+        .to(".orb-shine", { x: 0, y: 0, rotation: 0, duration: 2.2 }, 2.2);
+    },
+    { scope: orbRef }
+  );
 
   useEffect(() => {
     fetchJson<Kb[]>("/api/kbs").then(setKbs).catch(() => setKbs([]));
@@ -92,10 +112,10 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
       {!hasMessages ? (
         <div className="flex-1 flex flex-col items-center justify-center px-4 pb-12 max-w-2xl mx-auto w-full text-center z-10">
           {/* 3D sphere graphic */}
-          <div className="mb-6 relative">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-blue-400 via-indigo-300 to-purple-400 blur-md absolute inset-0 opacity-70 animate-pulse"></div>
-            <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-cyan-200 via-indigo-400 to-purple-500 shadow-inner flex items-center justify-center relative overflow-hidden border border-white/40">
-              <div className="absolute top-1 left-2 w-5 h-3 bg-white/60 rounded-full blur-[1px] rotate-[-20deg]"></div>
+          <div className="mb-6 relative" ref={orbRef}>
+            <div className="orb-glow w-16 h-16 rounded-full bg-gradient-to-tr from-blue-400 via-indigo-300 to-purple-400 blur-md absolute inset-0 opacity-70 will-change-transform"></div>
+            <div className="orb-core w-16 h-16 rounded-full bg-gradient-to-tr from-cyan-200 via-indigo-400 to-purple-500 shadow-inner flex items-center justify-center relative overflow-hidden border border-white/40 will-change-transform">
+              <div className="orb-shine absolute top-1 left-2 w-5 h-3 bg-white/60 rounded-full blur-[1px] rotate-[-20deg] will-change-transform"></div>
             </div>
           </div>
 
