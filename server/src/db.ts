@@ -45,7 +45,7 @@ const DDL = `
     custom_instructions TEXT NOT NULL DEFAULT '',
     chat_model TEXT NOT NULL DEFAULT 'llama3.2',
     provider_type TEXT NOT NULL DEFAULT 'openai-compatible',
-    base_url TEXT NOT NULL DEFAULT 'http://localhost:11434/v1',
+    base_url TEXT NOT NULL DEFAULT 'http://127.0.0.1:11434/v1',
     api_key TEXT NOT NULL DEFAULT '',
     embedding_model TEXT NOT NULL DEFAULT 'nomic-embed-text',
     media_url TEXT NOT NULL DEFAULT '',
@@ -53,6 +53,8 @@ const DDL = `
     media_field TEXT NOT NULL DEFAULT 'file'
   );
   INSERT OR IGNORE INTO settings (id) VALUES (1);
+  -- one-time fix: existing rows pointed at localhost, which can hit a squatter on [::]:11434
+  UPDATE settings SET base_url = 'http://127.0.0.1:11434/v1' WHERE base_url = 'http://localhost:11434/v1';
   CREATE INDEX IF NOT EXISTS documents_kb_id_idx ON documents (kb_id);
   CREATE INDEX IF NOT EXISTS chunks_kb_id_idx ON chunks (kb_id);
   CREATE INDEX IF NOT EXISTS chunks_doc_id_idx ON chunks (doc_id);

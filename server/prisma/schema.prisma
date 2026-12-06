@@ -50,7 +50,7 @@ model Setting {
   customInstructions String @default("") @map("custom_instructions")
   chatModel          String @default("llama3.2") @map("chat_model")
   providerType       String @default("openai-compatible") @map("provider_type")
-  baseUrl            String @default("http://localhost:11434/v1") @map("base_url")
+  baseUrl            String @default("http://127.0.0.1:11434/v1") @map("base_url")
   apiKey             String @default("") @map("api_key")
   embeddingModel     String @default("nomic-embed-text") @map("embedding_model")
   mediaUrl           String @default("") @map("media_url")

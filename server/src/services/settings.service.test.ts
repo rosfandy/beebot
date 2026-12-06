@@ -17,7 +17,7 @@ describe("settings service", () => {
       custom_instructions: "",
       chat_model: "llama3.2",
       provider_type: "openai-compatible",
-      base_url: "http://localhost:11434/v1",
+      base_url: "http://127.0.0.1:11434/v1",
       api_key: "",
       embedding_model: "nomic-embed-text",
       media_url: "",
