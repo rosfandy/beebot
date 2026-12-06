@@ -27,9 +27,9 @@ describe("media service", () => {
     expect(await uploadMedia(Buffer.from("x"), "y.txt", "text/plain", { ...LOCAL, url: "http://media.local/upload" })).toBe("http://cdn/y.txt");
   });
 
-  it("throws a clear error when the media service fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("boom", { status: 500 })));
-    await expect(uploadMedia(Buffer.from("x"), "z.txt", "text/plain", { ...LOCAL, url: "http://media.local/upload" })).rejects.toThrow(/Media upload failed/);
+  it("throws a clear error carrying the provider's message", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "Unsupported file type: a.txt" }), { status: 400 })));
+    await expect(uploadMedia(Buffer.from("x"), "a.txt", "text/plain", { ...LOCAL, url: "http://media.local/upload" })).rejects.toThrow(/Unsupported file type/);
   });
 
   it("throws when the response has no URL", async () => {

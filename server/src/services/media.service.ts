@@ -30,7 +30,11 @@ export async function uploadMedia(
     body: form,
     ...(media.apiKey.trim() ? { headers: { Authorization: `Bearer ${media.apiKey.trim()}` } } : {}),
   });
-  if (!res.ok) throw new Error(`Media upload failed (${res.status} from media service)`);
+  if (!res.ok) {
+    // surface the provider's own message — it names the actual problem (bad key, unsupported type…)
+    const detail = (await res.text()).slice(0, 300).replace(/\s+/g, " ").trim();
+    throw new Error(`Media upload failed (${res.status} from media service)${detail ? `: ${detail}` : ""}`);
+  }
 
   const text = await res.text();
   try {
