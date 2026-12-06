@@ -10,12 +10,19 @@ interface Settings {
 
 export default function Settings() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [models, setModels] = useState<string[] | null>(null);
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    fetchJson<Settings>("/api/settings").then(setSettings).catch(() => null);
+    fetchJson<Settings>("/api/settings")
+      .then(setSettings)
+      .catch((err) => {
+        // render anyway with defaults — a dead API must not blank the page
+        setSettings({ custom_instructions: "", chat_model: "llama3.2", embedding_model: "nomic-embed-text" });
+        setLoadError(err instanceof Error ? err.message : "Could not load settings");
+      });
     fetchJson<{ models: string[] }>("/api/settings/models")
       .then((r) => setModels(r.models))
       .catch((err) => setModelsError(err instanceof Error ? err.message : "Could not load models"));
@@ -48,6 +55,13 @@ export default function Settings() {
           <h2 className="text-lg font-bold text-slate-800 tracking-tight">Settings</h2>
           <p className="text-[10px] text-slate-400">Applied to every chat answer</p>
         </div>
+
+        {loadError && (
+          <div className="flex items-start space-x-2 bg-amber-50 border border-amber-200 text-amber-600 rounded-xl px-3 py-2 text-xs mb-4">
+            <i className="fa-solid fa-triangle-exclamation text-[10px] mt-0.5"></i>
+            <span>Loaded with defaults — the server didn't respond ({loadError})</span>
+          </div>
+        )}
 
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-2">
           <label className="text-xs font-semibold text-slate-700">Custom instructions</label>
