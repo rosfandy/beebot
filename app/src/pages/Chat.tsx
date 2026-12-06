@@ -1,6 +1,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
 import { fetchJson, streamChat } from "../lib/api";
 import type { Kb, Message } from "../types";
 
@@ -148,7 +149,13 @@ export default function Chat({ onGoToLibrary }: { onGoToLibrary?: () => void }) 
                       : "bg-white text-slate-700 shadow-sm border border-slate-200/80 rounded-bl-md"
                   }`}
                 >
-                  <p className="whitespace-pre-wrap">{m.content || (streaming ? "…" : "")}</p>
+                  {m.role === "assistant" ? (
+                    <div className="prose prose-sm prose-slate max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                      <ReactMarkdown>{m.content}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="whitespace-pre-wrap">{m.content || (streaming ? "…" : "")}</p>
+                  )}
                   {m.error && (
                     <div className="mt-2 flex items-start space-x-2 bg-rose-50 border border-rose-200 text-rose-600 rounded-xl px-3 py-2">
                       <i className="fa-solid fa-triangle-exclamation text-[10px] mt-0.5"></i>
